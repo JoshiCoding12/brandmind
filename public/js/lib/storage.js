@@ -74,7 +74,9 @@ function writeReports(reports) {
 
 /**
  * Save a finished scan. A rescan of the same brand + industry replaces the old
- * entry instead of duplicating it. Returns the saved record, or null.
+ * entry instead of duplicating it, except that a free (locked) rescan never
+ * replaces a full report, so a paid report is never lost. Returns the saved
+ * record, or null.
  */
 export function saveReport({ brand, industry, data, unlocked = true }) {
   const key = reportKey(brand, industry);
@@ -88,7 +90,8 @@ export function saveReport({ brand, industry, data, unlocked = true }) {
     unlocked,
     data,
   };
-  const others = listReports().filter((r) => r.key !== key);
+  const keepFull = (r) => data?.locked && r.unlocked && !r.data?.locked;
+  const others = listReports().filter((r) => r.key !== key || keepFull(r));
   return writeReports([record, ...others]) ? record : null;
 }
 

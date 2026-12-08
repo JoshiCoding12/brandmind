@@ -1,12 +1,12 @@
 # Deploying BrandMind
 
-BrandMind runs on Netlify with no extra services: static pages from `public/`, two Netlify Functions, and Netlify Blobs for the daily limits and the result cache (Blobs needs no setup). All build settings are in [`netlify.toml`](../netlify.toml).
+BrandMind runs on Netlify plus Stripe for payments: static pages from `public/`, four Netlify Functions, and Netlify Blobs for the daily limits, the result cache and the paid halves of reports (Blobs needs no setup). For the order to do things in, and what each step costs, start with [SETUP.md](SETUP.md). All build settings are in [`netlify.toml`](../netlify.toml).
 
 ## 1. Before you deploy
 
 1. **Revoke any old OpenAI key.** If a key was ever pasted into the original single-file version and that version was online, treat it as public. Revoke it at platform.openai.com → API keys.
 2. **Create a new key** for this site only.
-3. **Set a monthly budget cap** at platform.openai.com → Settings → Limits. BrandMind caps itself at `DAILY_SCAN_LIMIT` scans a day (default 100, about $5 at roughly $0.05 a scan). The OpenAI cap is the backstop if anything else fails.
+3. **Set a monthly budget cap** at platform.openai.com → Settings → Limits. BrandMind caps itself at `DAILY_SCAN_LIMIT` scans a day (default 100, about $4.50 at roughly $0.045 a scan). The OpenAI cap is the backstop if anything else fails.
 
 ## 2. Create the site
 
@@ -17,19 +17,22 @@ BrandMind runs on Netlify with no extra services: static pages from `public/`, t
    | Setting | Value |
    |---|---|
    | Publish directory | `public` |
-   | Build command | `node scripts/inject-site-url.mjs` (writes the site URL into canonical and social-preview tags) |
+   | Build command | `node scripts/inject-site-url.mjs && node scripts/write-runtime-config.mjs` (writes the site URL into canonical and social-preview tags, and whether payments are on, with the price, into `js/runtime-config.js`) |
    | Functions directory | `netlify/functions` |
    | Node version | 22 |
 
 ## 3. Environment variables
 
-In **Project configuration → Environment variables**, add the following. Mark the first three as secret.
+In **Project configuration → Environment variables**, add the following. Mark the keys and random strings as secret.
 
-| Variable | Value |
-|---|---|
-| `OPENAI_API_KEY` | the new key (required for live scans) |
-| `SCAN_SIGNING_SECRET` | a long random string (recommended) |
-| `RATE_LIMIT_SALT` | another long random string (recommended) |
+| Variable | Value | Scopes |
+|---|---|---|
+| `OPENAI_API_KEY` | the new key (required for live scans) | Functions |
+| `STRIPE_SECRET_KEY` | a Stripe secret or restricted key, `sk_test_` first (turns the paywall on) | **Builds** and Functions |
+| `SCAN_SIGNING_SECRET` | a long random string (recommended) | Functions |
+| `RATE_LIMIT_SALT` | another long random string (recommended) | Functions |
+
+`STRIPE_SECRET_KEY` needs the Builds scope because the build checks whether it's set, to switch the paywall on in the pages. The build never writes the key anywhere.
 
 Make the random strings with:
 
@@ -37,13 +40,14 @@ Make the random strings with:
 node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 ```
 
-Everything else is optional; see the configuration table in the [README](../README.md#configuration). Without `OPENAI_API_KEY` the site still deploys and works: scans show a friendly "switched off" message and point to the example report.
+Everything else is optional; see the configuration table in the [README](../README.md#configuration). Without `OPENAI_API_KEY` the site still deploys and works: scans show a friendly "switched off" message and point to the example report. Without `STRIPE_SECRET_KEY` every scan shows the full report for free. Never set `PAYMENTS_MODE` on Netlify (it's ignored there anyway).
 
 ## 4. Deploy and check
 
 Trigger a deploy, then:
 
 - Open the site and run one real scan. Watch **Logs → Functions** for `scan-answers` and `scan-analyze`.
+- With a Stripe test key: unlock that report with the test card `4242 4242 4242 4242`, cancel a second checkout, and buy the bundle once. Check the payments under **Payments** in Stripe's test mode.
 - Open the example report (click through all four tabs) and the saved-reports page.
 - Check the response headers in DevTools (Network → the page → Headers). You should see `Content-Security-Policy` and `Strict-Transport-Security`.
 

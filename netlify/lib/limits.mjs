@@ -2,7 +2,7 @@
 //
 // Netlify's own rate limiter (see each function's config) stops bursts. This
 // adds the limits that need memory across a whole day:
-//   - each visitor gets PER_IP_DAILY_LIMIT scans (default 5)
+//   - each visitor gets PER_IP_DAILY_LIMIT free scans (default 1)
 //   - the whole site gets DAILY_SCAN_LIMIT scans (default 100), a hard ceiling
 //     on what a bad day can cost
 //   - a scan's hand-off token can be analyzed at most MAX_TOKEN_USES times
@@ -21,6 +21,9 @@ import { namedStore } from './store.mjs';
 import { signingSecret } from './token.mjs';
 
 export const MAX_TOKEN_USES = 3;
+
+/** Free scans per visitor per day. A scan costs about $0.045, so one is cheap to give away. */
+export const perIpDailyLimit = () => envInt('PER_IP_DAILY_LIMIT', 1);
 
 async function withStore(fn) {
   let s;
@@ -48,7 +51,7 @@ const count = (value) => (Number.isFinite(value) ? value : 0);
  * 429 HttpError if either is spent. Call before any money is spent.
  */
 export function reserveScan(ip, { now = new Date() } = {}) {
-  const perIp = envInt('PER_IP_DAILY_LIMIT', 5);
+  const perIp = perIpDailyLimit();
   const daily = envInt('DAILY_SCAN_LIMIT', 100);
   const day = today(now);
   const ipKey = `ip/${day}/${hashIp(ip, day)}`;
@@ -57,10 +60,12 @@ export function reserveScan(ip, { now = new Date() } = {}) {
   return withStore(async (s) => {
     const [ipCount, siteCount] = (await Promise.all([s.get(ipKey, { type: 'json' }), s.get(siteKey, { type: 'json' })])).map(count);
     if (siteCount >= daily) {
-      throw new HttpError(429, 'daily_limit', "Today's free scans have all been used. New scans open at midnight UTC. In the meantime, the sample report shows everything a scan produces.");
+      throw new HttpError(429, 'daily_limit', "Today's free scans have all been used. New scans open at midnight UTC. In the meantime, the example report shows everything a scan produces.");
     }
     if (ipCount >= perIp) {
-      throw new HttpError(429, 'visitor_limit', `You've used your ${perIp} free scans for today. Your saved reports are still here, and new scans open at midnight UTC.`);
+      throw new HttpError(429, 'visitor_limit', perIp === 1
+        ? "You've used today's free scan. Your report is saved under Saved reports, and you can scan again after midnight UTC."
+        : `You've used your ${perIp} free scans for today. Your saved reports are still here, and new scans open at midnight UTC.`);
     }
     await Promise.all([s.setJSON(ipKey, ipCount + 1), s.setJSON(siteKey, siteCount + 1)]);
     return { remaining: perIp - ipCount - 1 };

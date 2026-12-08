@@ -9,6 +9,7 @@
 import { UpstreamError } from './openai.mjs';
 
 const FLAKY_QUESTIONS = new Set([2, 5]);
+const MOCK_RIVALS = ['Northwind Mock Co', 'Contoso Mock Studio'];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -25,9 +26,11 @@ export async function mockAnswer(question, brand, industry, { delay = true, atte
     throw new UpstreamError('Simulated timeout (mock mode)', { timeout: true, retryable: true });
   }
   const kind = question.kind === 'search' ? 'with live web search' : 'from model knowledge only';
+  // The recommendation question names two made-up rivals, so the competitors section has something to show.
+  const rivals = question.index === 2 ? ` Other names that come up are ${MOCK_RIVALS.join(' and ')}.` : '';
   return {
     text: `Mock answer (no AI was called). In a live scan this question is answered ${kind}. `
-      + `"${brand}" appears here as a ${industry} business so the report layout can be checked end to end.`,
+      + `"${brand}" appears here as a ${industry} business so the report layout can be checked end to end.${rivals}`,
     urls: question.kind === 'search' && question.index === 0 ? ['https://example.com/'] : [],
   };
 }
@@ -60,9 +63,11 @@ export async function mockAnalysis(brand, industry, { delay = true } = {}) {
   };
   const premium = {
     improvement_tips: [
-      { title: 'Mock tip one', detail: 'A live scan writes three tips specific to your brand.' },
-      { title: 'Mock tip two', detail: 'Each one is based on what the eight answers said.' },
-      { title: 'Mock tip three', detail: note },
+      { title: 'Mock fix one', detail: 'A live scan writes five fixes specific to your brand.', impact: 'high', effort: 'quick' },
+      { title: 'Mock fix two', detail: 'Each one is based on what the eight answers said.', impact: 'high', effort: 'moderate' },
+      { title: 'Mock fix three', detail: note, impact: 'medium', effort: 'quick' },
+      { title: 'Mock fix four', detail: 'Fixes are ordered by expected impact.', impact: 'medium', effort: 'big' },
+      { title: 'Mock fix five', detail: 'This text only checks the layout.', impact: 'low', effort: 'quick' },
     ],
     ai_visibility_steps: [
       { step: 'Mock step one', why: 'A live scan lists the steps most likely to change what AI says.' },
@@ -78,5 +83,22 @@ export async function mockAnalysis(brand, industry, { delay = true } = {}) {
     name_rec_good: true,
     full_summary: `${note} Run the site with an OpenAI key to see a real analysis of ${brand}.`,
   };
-  return { core, premium };
+  const deep = {
+    question_insights: Array.from({ length: 8 }, (_, i) => ({
+      question: i + 1,
+      verdict: ['strong', 'partial', 'missing'][(n + i) % 3],
+      takeaway: `Mock takeaway for question ${i + 1}. ${note}`,
+    })),
+    competitors: MOCK_RIVALS.map((name) => ({ name, why: `Mock: named in the recommendation answer. ${note}` })),
+    claims: [
+      { claim: `${brand} is a ${industry} business.`, question: 1 },
+      { claim: 'Mock claim: a live scan lists the facts AI states about you, to check.', question: 5 },
+    ],
+    content_ideas: [
+      { title: 'Mock page one', why: 'A live scan suggests pages that fill the gaps in what AI knows.' },
+      { title: 'Mock page two', why: note },
+      { title: 'Mock page three', why: 'Each idea points at a specific gap in the answers.' },
+    ],
+  };
+  return { core, premium, deep };
 }

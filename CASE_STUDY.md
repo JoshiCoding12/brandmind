@@ -19,7 +19,7 @@ I audited it, then rebuilt it in phases, each one committed separately:
 2. **Reliability.** Retries with backoff inside a time budget, partial results, and failures that are never cached.
 3. **An explainable score.** The model rates a few signals from fixed options; a fixed, tested rubric turns them into points.
 4. **Design and UX.** A design system, real URLs, accessibility, and a report a business owner can read.
-5. **Proof.** 66 automated tests in CI, a strict Content Security Policy, and documentation.
+5. **Proof.** 84 automated tests in CI, a strict Content Security Policy, and documentation.
 
 ---
 
@@ -31,7 +31,7 @@ I audited it, then rebuilt it in phases, each one committed separately:
 >
 > BrandMind asks AI eight questions about a business, four of them with live web search, and turns the answers into a plain-English report: an explainable visibility score, sentiment, whether AI recommends the business, whether it confuses it with a competitor, and what to fix first.
 >
-> I rebuilt it from a single-file prototype that exposed its OpenAI key in the browser. Now every AI call runs in Netlify Functions, with rate limits and a daily spending cap. The pipeline retries failed calls inside a time budget and still finishes when a couple of answers fail. Strict JSON schemas and a fixed rubric make every point of the score explainable. It has 66 automated tests in CI.
+> I rebuilt it from a single-file prototype that exposed its OpenAI key in the browser. Now every AI call runs in Netlify Functions, with rate limits and a daily spending cap. The pipeline retries failed calls inside a time budget and still finishes when a couple of answers fail. Strict JSON schemas and a fixed rubric make every point of the score explainable. It has 84 automated tests in CI.
 >
 > Skills: OpenAI API · LLM pipelines · Structured outputs · Serverless (Netlify Functions) · JavaScript · Web security · Automated testing
 
@@ -49,7 +49,7 @@ I audited it, then rebuilt it in phases, each one committed separately:
 > ✅ Every AI call runs in serverless functions, with rate limits and a daily cost cap
 > ✅ Retries with backoff inside a time budget; a scan still finishes if 2 of 8 answers fail
 > ✅ The model rates signals through strict JSON schemas; a fixed rubric turns them into a score you can explain point by point
-> ✅ 66 automated tests, including a fake OpenAI that fails on purpose
+> ✅ 84 automated tests, including a fake OpenAI that fails on purpose
 >
 > Lesson: an AI feature isn't done when the demo works. It's done when you know what happens when the model is slow, wrong, or attacked.
 >
@@ -63,14 +63,15 @@ Pick four to six. Each one is in the "built X using Y, resulting in Z" form, and
 
 **Recommended four**
 
-- **Rebuilt an AI web app's security model** by moving every OpenAI call from the browser into Netlify Functions, with input validation, an origin check, a 1 KB request limit, edge rate limits, per-visitor (5) and site-wide (100) daily scan caps, and salted IP hashes. Result: the API key is never sent to the browser, and the worst possible day costs about $5 at an estimated $0.05 a scan.
+- **Rebuilt an AI web app's security model** by moving every OpenAI call from the browser into Netlify Functions, with input validation, an origin check, a 1 KB request limit, edge rate limits, per-visitor (1) and site-wide (100) daily scan caps, and salted IP hashes. Result: the API key is never sent to the browser, and the worst possible day costs about $4.50 at about $0.045 a scan.
 - **Built a two-stage LLM pipeline** on the OpenAI Responses API: eight questions in parallel, four with the web search tool, with progress streamed to the browser and an HMAC-signed token handing the answers to the analysis stage. Result: a scan finishes even if two of the eight answers fail, and the user sees each answer arrive.
 - **Made the pipeline fault-tolerant** with retries using jittered exponential backoff and `Retry-After`, per-attempt timeouts, and a 26-second budget per stage. Failed results are never cached. Result: rate limits and slow responses are absorbed instead of failing the scan.
 - **Replaced an LLM-invented score with an explainable one.** The model rates signals through strict JSON schemas; a deterministic, unit-tested rubric turns them into a 0–100 score. Result: every point is explained in the report, and the same ratings always give the same score.
 
 **More options**
 
-- **Wrote 66 automated tests** on Node's built-in test runner, with a fake OpenAI covering streaming, retries, partial failure, schema failures, refusals, and replayed or forged tokens, run by GitHub Actions on every push. A mock mode runs the full flow with no API key.
+- **Built a server-enforced paywall on Stripe Checkout** with two Netlify Functions and plain `fetch`: each scan's paid half is stored server-side under a random id and released only after Stripe confirms the session was paid for that exact report, with bundle credits counted on the server. Result: a $4 unlock nets $3.58, enough to cover about 80 free scans at $0.045 each, and nothing in the browser can open the paid half.
+- **Wrote 84 automated tests** on Node's built-in test runner, with a fake OpenAI and a fake Stripe covering streaming, retries, partial failure, schema failures, refusals, replayed or forged tokens, unpaid and mismatched payments, and bundle credits, run by GitHub Actions on every push. A mock mode runs the full flow, payments included, with no keys.
 - **Cut cost per scan** by dropping a redundant ninth call, running the two analyses in parallel, and caching finished reports for 24 hours in Netlify Blobs. Result: a repeat scan of the same brand costs nothing; [N]% of scans were served from cache in the first [N] weeks.
 - **Fixed a confirmed stored XSS** by rendering all AI output as text nodes and adding a strict Content Security Policy with no `unsafe-inline`, enforced by tests.
 - **Redesigned the report UX** as four accessible, linkable tabs (WAI-ARIA tabs pattern). Result: the first view of a report went from 7,953px to 1,371px tall on desktop, and from 12,386px to 2,494px on a phone.
@@ -145,7 +146,7 @@ What they're checking: security basics and cost awareness.
 What they're checking: judgement and honesty. Strong candidates name their own weak spots.
 
 - **Reports live in the browser.** There are no accounts, so a report stays on one device. Next: shareable reports stored on the server.
-- **Payments are switched off.** The original paywall was client-side only, so anyone could unlock it from DevTools. It's behind a feature flag, and premium content would have to be released by the server before payments could go live.
+- **No Stripe webhook yet.** A payment is confirmed when the visitor comes back from Stripe, or the next time they open the report. A visitor who pays, never returns and clears their browser needs support.
 - **The live OpenAI path is tested with fakes.** That keeps the tests offline, free and deterministic, but a real-world regression (a model change, say) would only show up in production. Next: the evaluation set from question 2.
 - **No progress tracking.** Re-scanning after changes is manual. Next: show the score over time.
 
@@ -154,6 +155,8 @@ What they're checking: judgement and honesty. Strong candidates name their own w
 - **Why no framework?** The site is six pages and a report renderer. Plain JavaScript modules with no build step kept it fast and easy to audit, and the security rule (text nodes only) is enforced by one small DOM helper, [`lib/dom.js`](public/js/lib/dom.js). With accounts or heavy interactivity, I'd reach for a framework.
 - **Why Netlify?** Static hosting, functions and a key-value store (Blobs) on one platform with no extra services. The rate limiter runs at the edge, before a function even starts.
 - **Why tabs on the report?** A newcomer walkthrough showed a report was a 7,953px page with some facts repeated in five places. Four tabs answer four questions in order (how am I doing, what does AI say, what should I fix, why this score). The first view went from 7,953px to 1,371px tall on desktop. Each tab has a URL, so links and the Back button work, and the PDF still prints everything.
+- **Why one free scan, then $4?** A scan costs about $0.045, mostly four web searches. Stripe takes 2.9% + 30¢, so a $4 unlock nets $3.58: one sale covers about 80 free scans. The free half is useful on its own (the score, how AI introduces you, the #1 fix), and the paywall lists only what that scan actually found.
+- **How is the paywall enforced?** The browser never receives the paid half. `/api/unlock` asks Stripe whether the session was paid, checks the session's metadata names the same report, then returns it. The tests prove an unpaid session, another report's session and a made-up id all get nothing.
 - **How did you build it?** With an AI coding assistant. Say so: you ran the audit, made the decisions, and checked every change in the browser and the tests. That workflow is the job you're applying for. Be ready to explain any file in your own words.
 
 ---

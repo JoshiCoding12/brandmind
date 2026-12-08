@@ -20,8 +20,7 @@
 .saved-start p { margin: 0; }
 .saved-start__actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); }
 
-/* ---- Sections: your reports, examples --------------------------------------- */
-.saved-section + .saved-section { margin-top: var(--s-8); }
+/* ---- The list ------------------------------------------------------------------ */
 .saved-section__head {
   display: flex;
   justify-content: space-between;
@@ -30,18 +29,18 @@
   margin-bottom: var(--s-4);
 }
 .saved-section__title { margin: 0; font-size: var(--fs-18); font-weight: 600; letter-spacing: -0.01em; }
-.saved-section__sub { margin: var(--s-1) 0 0; max-width: 40rem; font-size: var(--fs-14); color: var(--ink-3); }
-.saved-section__head .btn { flex: none; }
-.saved-restore {
+.saved-examples {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-3);
-  margin: var(--s-4) 0 0;
+  gap: var(--s-2);
+  margin: var(--s-3) 0 0;
   font-size: var(--fs-14);
   color: var(--ink-3);
 }
-.saved-list:empty + .saved-restore { margin-top: 0; }
+.saved-examples .btn { margin-left: calc(var(--s-3) * -1); }
+.saved-examples span:not(:empty) + .btn { margin-left: 0; }
+.saved-list:empty + .saved-examples { margin-top: 0; }
 
 /* ---- List ------------------------------------------------------------------- */
 .saved-list { display: grid; gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
@@ -56,13 +55,13 @@
 .saved:hover { border-color: var(--line-2); }
 .saved.is-open { border-color: var(--line-2); box-shadow: var(--shadow-1); }
 
-/* The row is a link to the report; Preview sits beside it as its own button. */
+/* The row is a link to the report; Preview and the X sit beside it as their own buttons. */
 .saved__row { display: flex; align-items: stretch; }
 .saved__open {
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: 56px minmax(0, 1.1fr) minmax(0, 1fr) 84px 16px;
+  grid-template-columns: 56px minmax(0, 1.1fr) minmax(0, 1fr) 84px;
   align-items: center;
   gap: var(--s-5);
   padding: var(--s-4) var(--s-5);
@@ -73,10 +72,7 @@
 }
 .saved__open:hover { background: var(--surface-2); color: inherit; }
 .saved__open:hover .saved__brand { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.saved__open:focus-visible, .saved__toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.saved__go { display: grid; place-items: center; color: var(--ink-4); transition: transform var(--dur-2) var(--ease), color var(--dur-1) var(--ease); }
-.saved__go svg { width: 16px; height: 16px; }
-.saved__open:hover .saved__go { color: var(--ink); transform: translateX(2px); }
+.saved__open:focus-visible, .saved__toggle:focus-visible, .saved__delete:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 .saved__toggle {
   flex: none;
@@ -86,7 +82,6 @@
   padding: 0 var(--s-4);
   border: 0;
   border-left: 1px solid var(--line);
-  border-radius: 0 var(--r-2) var(--r-2) 0;
   background: none;
   font: inherit;
   font-size: var(--fs-13);
@@ -98,6 +93,23 @@
 .saved__toggle svg { width: 16px; height: 16px; transition: transform var(--dur-2) var(--ease); }
 .saved__toggle[aria-expanded="true"] { color: var(--ink); }
 .saved__toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+/* The X: deletes after an "Are you sure?" dialog. */
+.saved__delete {
+  flex: none;
+  width: 52px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0 var(--r-2) var(--r-2) 0;
+  background: none;
+  color: var(--ink-4);
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.saved__delete svg { width: 18px; height: 18px; }
+.saved__delete:hover { background: var(--weak-soft); color: var(--weak); }
 
 .saved__score {
   font-size: 32px;
@@ -117,7 +129,9 @@
   text-overflow: ellipsis;
 }
 .saved__meta { display: block; margin-top: 2px; font-size: var(--fs-13); color: var(--ink-3); }
-.saved__example { color: var(--accent-ink); }
+.saved__example { color: var(--accent-ink); font-weight: 500; }
+.saved__locked { display: inline-flex; align-items: center; gap: 4px; }
+.saved__locked svg { width: 12px; height: 12px; }
 .saved--example { background: color-mix(in srgb, var(--surface) 55%, var(--paper)); }
 .saved__assoc {
   overflow: hidden;
@@ -150,8 +164,6 @@
 .saved__quote p { margin: 0; max-width: 60ch; font-size: var(--fs-16); color: var(--ink-2); }
 
 .saved__actions { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
-.saved__delete { margin-left: auto; }
-.saved__delete:hover { background: var(--weak-soft); color: var(--weak); }
 
 .saved-note {
   display: flex;
@@ -167,10 +179,11 @@
 @media (max-width: 760px) {
   .saved-section__head { flex-direction: column; align-items: flex-start; }
   .saved__open { grid-template-columns: 44px minmax(0, 1fr) auto; gap: var(--s-3); padding: var(--s-4); }
-  .saved__assoc, .saved__go { display: none; }
+  .saved__assoc { display: none; }
   .saved__score { font-size: 26px; }
   .saved__brand { font-size: var(--fs-16); white-space: normal; }
   .saved__toggle { padding: 0 var(--s-3); }
+  .saved__delete { width: 44px; }
   .saved__toggle-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .saved__panel { margin: 0 var(--s-4); padding-block: var(--s-4); }
 }
@@ -179,4 +192,24 @@
   .saved__stats { grid-template-columns: 1fr 1fr; }
   .saved__stat:last-child { grid-column: 1 / -1; }
   .saved__actions .btn-primary { flex: 1; }
+}
+
+/* ---- "Are you sure?" dialog --------------------------------------------------- */
+.confirm {
+  width: min(420px, calc(100vw - 32px));
+  padding: var(--s-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: var(--ink-2);
+  box-shadow: var(--shadow-2);
+}
+.confirm::backdrop { background: rgb(14 15 17 / 0.4); }
+.confirm[open] { animation: saved-in var(--dur-2) var(--ease); }
+.confirm__title { font-family: var(--font-serif); font-size: var(--fs-32); font-weight: 500; line-height: 1.1; letter-spacing: -0.015em; }
+.confirm__text { margin-top: var(--s-2); font-size: var(--fs-15); }
+.confirm__actions { display: flex; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-6); }
+@media (max-width: 520px) {
+  .confirm { padding: var(--s-5); }
+  .confirm__actions .btn { flex: 1; }
 }

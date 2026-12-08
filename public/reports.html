@@ -22,7 +22,7 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/components.css">
@@ -73,7 +73,7 @@
         <i data-icon="search"></i>
         <div>
           <strong>You haven't run a scan yet</strong>
-          <p>Run one and it appears here. Until then, open an example below to see what a finished report looks like.</p>
+          <p>Run one and it appears at the top of this list. Until then, open a fictional example below to see a finished report.</p>
           <div class="saved-start__actions">
             <a class="btn btn-primary btn-sm" href="/#scan"><i data-icon="search"></i>Run a free scan</a>
             <a class="btn btn-secondary btn-sm" href="/how-it-works.html">How a scan works</a>
@@ -81,28 +81,29 @@
         </div>
       </div>
 
-      <section class="saved-section" id="own-section" aria-labelledby="own-title" hidden>
+      <section class="saved-section" aria-labelledby="list-title">
         <div class="saved-section__head">
-          <h2 class="saved-section__title" id="own-title">Your reports</h2>
+          <h2 class="saved-section__title" id="list-title">Your reports</h2>
           <p class="saved-count" id="saved-count" aria-live="polite"></p>
         </div>
-        <ul class="saved-list" id="saved-list" role="list" aria-labelledby="own-title"></ul>
-      </section>
-
-      <section class="saved-section" id="examples-section" aria-labelledby="examples-title">
-        <div class="saved-section__head">
-          <div>
-            <h2 class="saved-section__title" id="examples-title">Example reports</h2>
-            <p class="saved-section__sub">Fictional brands across the score range, so you can see what a strong, middling and unknown result looks like.</p>
-          </div>
-          <button class="btn btn-ghost btn-sm" type="button" id="examples-hide-all"><i data-icon="x"></i>Remove examples</button>
-        </div>
-        <ul class="saved-list" id="examples-list" role="list" aria-labelledby="examples-title"></ul>
-        <p class="saved-restore" id="examples-restore" hidden>Example reports are hidden. <button class="btn btn-secondary btn-sm" type="button" id="examples-show">Show examples again</button></p>
+        <ul class="saved-list" id="saved-list" role="list" aria-labelledby="list-title"></ul>
+        <p class="saved-examples" id="saved-examples">
+          <span id="saved-examples-text"></span>
+          <button class="btn btn-ghost btn-sm" type="button" id="examples-toggle"></button>
+        </p>
       </section>
 
       <p class="saved-note" id="saved-note"><i data-icon="info"></i>Reports live in this browser's storage. Clearing your browsing data, or opening BrandMind on another device, won't show them.</p>
     </div>
+
+    <dialog class="confirm" id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <h2 class="confirm__title" id="confirm-title">Are you sure?</h2>
+      <p class="confirm__text" id="confirm-text"></p>
+      <div class="confirm__actions">
+        <button class="btn btn-secondary" type="button" id="confirm-cancel">Cancel</button>
+        <button class="btn btn-danger" type="button" id="confirm-ok">Delete</button>
+      </div>
+    </dialog>
   </main>
 
   <footer class="site-footer site-footer--compact">

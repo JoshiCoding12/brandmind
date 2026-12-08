@@ -22,7 +22,7 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/components.css">
@@ -85,7 +85,7 @@
             <p class="form-error" id="scan-error" role="alert" hidden></p>
           </form>
 
-          <p class="hero__note">Free <span aria-hidden="true">·</span> No account needed <span aria-hidden="true">·</span> <a href="/report.html?sample=1">See an example report</a></p>
+          <p class="hero__note">Free scan <span aria-hidden="true">·</span> No account needed<span data-payments="on" hidden> <span aria-hidden="true">·</span> Full report <span data-price>$4</span>, only if you want it</span><span data-payments="off"> <span aria-hidden="true">·</span> <a href="/report.html?sample=1">See an example report</a></span></p>
         </div>
 
         <div class="hero__visual" id="hero-preview">
@@ -184,7 +184,7 @@
           <li class="step reveal">
             <span class="step__num mono">04</span>
             <h3 class="step__title">You get a plain-English report</h3>
-            <p>What AI says about you, what it means for your business, and the specific fixes that matter most. Saved in your browser, free to reopen, and downloadable as a PDF.</p>
+            <p>What AI says about you, what it means for your business, and the specific fixes that matter most. Saved in your browser, free to reopen, and downloadable as a PDF.<span data-payments="on" hidden> The score, summary and your #1 fix are free; the full report is <span data-price>$4</span>.</span></p>
           </li>
         </ol>
         <a class="link-arrow" href="/how-it-works.html">See the full walkthrough <i data-icon="arrowRight"></i></a>
@@ -207,7 +207,7 @@
               <tr><th scope="col"><span class="visually-hidden">Feature</span></th><th scope="col">Typical AI visibility tools</th><th scope="col" class="is-us">BrandMind</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row">Price</th><td>$20–$337<span class="compare-table__unit">/month</span></td><td class="is-us"><span data-payments="on" hidden>$4 <span class="compare-table__unit">one-time</span></span><span data-payments="off">Free scan</span></td></tr>
+              <tr><th scope="row">Price</th><td>$20–$337<span class="compare-table__unit">/month</span></td><td class="is-us"><span data-payments="on" hidden>Free scan, full report <span data-price>$4</span> <span class="compare-table__unit">one-time</span></span><span data-payments="off">Free scan</span></td></tr>
               <tr><th scope="row">Account required</th><td><span class="mark mark--no"><i data-icon="x"></i>Yes</span></td><td class="is-us"><span class="mark mark--yes"><i data-icon="check"></i>No</span></td></tr>
               <tr><th scope="row">Time to first result</th><td>Setup + onboarding</td><td class="is-us">Under a minute</td></tr>
               <tr><th scope="row">Built for</th><td>Marketing teams</td><td class="is-us">Anyone curious</td></tr>

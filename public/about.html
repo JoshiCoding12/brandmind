@@ -21,7 +21,7 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/components.css">
@@ -119,12 +119,12 @@
           <li class="flow__step">
             <p class="flow__where"><span class="badge badge--ink">Netlify Function</span><code class="flow__path">/api/scan/analyze</code></p>
             <h3 class="flow__title">Analyze in parallel</h3>
-            <p>Two analysis calls run side by side, each held to a strict JSON schema: one rates the signals behind the score, one writes the improvement plan.</p>
+            <p>Three analysis calls run side by side, each held to a strict JSON schema: one rates the signals behind the score, one writes the improvement plan, and one pulls out the evidence: a verdict per answer, the competitors named, and the claims AI makes.</p>
           </li>
           <li class="flow__step">
             <p class="flow__where"><span class="badge">Browser</span></p>
             <h3 class="flow__title">Check, score, render, save</h3>
-            <p>The server validates every field and calculates the score from the signals with a fixed rubric. The page renders it as plain text and saves the report in the browser.</p>
+            <p>The server validates every field and calculates the score from the signals with a fixed rubric. With payments on, it sends the free half and keeps the rest until Stripe confirms a payment. The page renders it as plain text and saves the report in the browser.</p>
           </li>
         </ol>
       </div>
@@ -184,6 +184,11 @@
             <h3>Pay once per brand per day</h3>
             <p>Finished reports are cached on the server for 24 hours, so a repeat scan of the same brand is instant, free, and doesn't use a free scan. Failed or partial reports are never cached.</p>
           </li>
+          <li class="decision card">
+            <i data-icon="lock"></i>
+            <h3>A paywall the browser can't open</h3>
+            <p>The paid half of a report never reaches the page until the server has asked Stripe whether it was paid, for that exact report. Bundle credits are counted on the server too, so there's no flag or number in the browser to edit.</p>
+          </li>
         </ul>
       </div>
     </section>
@@ -198,7 +203,8 @@
         </div>
         <dl class="stack">
           <div><dt>Front end</dt><dd>HTML, CSS and JavaScript modules. A tiny DOM helper renders all AI text as text nodes.</dd></div>
-          <div><dt>Back end</dt><dd>Netlify Functions on Node 22, with Netlify's rate limiter, and Netlify Blobs for daily budgets and the shared result cache.</dd></div>
+          <div><dt>Back end</dt><dd>Netlify Functions on Node 22, with Netlify's rate limiter, and Netlify Blobs for daily budgets, the shared result cache and the paid half of each report.</dd></div>
+          <div><dt>Payments</dt><dd>Stripe Checkout through plain fetch: the server creates the payment and asks Stripe to confirm it before releasing anything.</dd></div>
           <div><dt>AI</dt><dd>OpenAI Responses API through plain fetch: the web search tool, strict JSON schemas, retries with backoff, hard timeouts, and models set by environment variable.</dd></div>
           <div><dt>Quality</dt><dd>Automated tests with Node's built-in test runner, a mock mode for free local testing, and keyboard and screen-reader support.</dd></div>
         </dl>
@@ -216,7 +222,7 @@
           <li><span class="roadmap__num mono">01</span><div><h3>An evaluation set</h3><p>A fixed set of brands with known answers, re-scored on every prompt or model change to catch regressions before they ship.</p></div></li>
           <li><span class="roadmap__num mono">02</span><div><h3>Progress over time</h3><p>Re-scan after each fix and chart how every signal in the score moves.</p></div></li>
           <li><span class="roadmap__num mono">03</span><div><h3>Shareable report links</h3><p>A read-only link to a report stored on the server, for sharing with a team or an agency.</p></div></li>
-          <li><span class="roadmap__num mono">04</span><div><h3>Server-side payments</h3><p>Paid features released by the server after payment, never unlocked in the browser.</p></div></li>
+          <li><span class="roadmap__num mono">04</span><div><h3>Payment webhooks</h3><p>Confirm payments from Stripe's side too, so a report unlocks even if the visitor never returns to the page.</p></div></li>
         </ol>
       </div>
     </section>

@@ -44,3 +44,12 @@ Make the advice specific to this brand and industry, not generic.
 Answers:
 ${answerBlock(digest)}`;
 }
+
+export function deepPrompt(brand, industry, answers) {
+  return `You are a brand research analyst. Read these 8 AI answers about the brand "${brand}" in the "${industry}" industry and pull out the evidence: a verdict on each answer, the other businesses they name, the factual claims they make about the brand, and the content that would fill their gaps. Fill in every field of the JSON schema.
+Use only what the answers say. Never add facts, competitors or claims of your own.
+Write every text field to the business owner directly: "your brand", "you", "your business".
+
+Answers:
+${answerBlock(answers)}`;
+}

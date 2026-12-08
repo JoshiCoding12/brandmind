@@ -12,7 +12,7 @@
     "dev:mock": "node scripts/dev-server.mjs public 5173 --mock",
     "test": "node --test \"tests/**/*.test.mjs\"",
     "assets": "node scripts/render-assets.mjs",
-    "build": "node scripts/inject-site-url.mjs",
+    "build": "node scripts/inject-site-url.mjs && node scripts/write-runtime-config.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {

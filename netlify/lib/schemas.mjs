@@ -1,4 +1,4 @@
-// Strict JSON schemas for the two analysis calls (OpenAI Structured Outputs).
+// Strict JSON schemas for the three analysis calls (OpenAI Structured Outputs).
 // With strict: true the model's reply must match the schema exactly: every
 // field present, no extra fields, enums respected. report.mjs still checks the
 // result, because a schema can't promise the text is sensible.
@@ -49,11 +49,20 @@ export const CORE_SCHEMA = object({
   brand_confusion: nullableText('The name of a different business the brand is confused with, or null if there is no confusion.'),
 });
 
+export const IMPACT_LEVELS = Object.freeze(['high', 'medium', 'low']);
+export const EFFORT_LEVELS = Object.freeze(['quick', 'moderate', 'big']);
+export const VERDICTS = Object.freeze(['strong', 'partial', 'missing']);
+
 export const PREMIUM_SCHEMA = object({
   improvement_tips: {
     type: 'array',
-    description: 'Exactly three specific, prioritized actions, most impactful first.',
-    items: object({ title: text('A short, specific action.'), detail: text('One sentence on how to do it.') }),
+    description: 'Exactly five specific, prioritized actions, most impactful first.',
+    items: object({
+      title: text('A short, specific action.'),
+      detail: text('One or two sentences on how to do it, specific to this business.'),
+      impact: { type: 'string', enum: [...IMPACT_LEVELS], description: 'How much this should change what AI says about the brand.' },
+      effort: { type: 'string', enum: [...EFFORT_LEVELS], description: 'quick: an afternoon. moderate: a few days. big: weeks or ongoing.' },
+    }),
   },
   ai_visibility_steps: {
     type: 'array',
@@ -70,6 +79,48 @@ export const PREMIUM_SCHEMA = object({
   name_recognizability: text('Two sentences: is the name distinctive and memorable to AI?'),
   name_rec_good: { type: 'boolean', description: 'True if the name is distinctive and unlikely to be confused.' },
   full_summary: text('Four or five specific, honest sentences giving the complete picture.'),
+});
+
+// The deep dive: evidence pulled out of the eight answers, so the owner can see
+// exactly where AI's picture of them comes from.
+export const DEEP_SCHEMA = object({
+  question_insights: {
+    type: 'array',
+    description: 'One entry for each of the eight questions, Q1 to Q8, in order.',
+    items: object({
+      question: { type: 'integer', description: 'The question number, 1 to 8.' },
+      verdict: {
+        type: 'string',
+        enum: [...VERDICTS],
+        description: 'strong: the answer knows the business and says specific, useful things. partial: vague, generic, or partly wrong. missing: the answer does not know the business, or the question failed.',
+      },
+      takeaway: text('One sentence to the owner: what this answer means for them.'),
+    }),
+  },
+  competitors: {
+    type: 'array',
+    description: 'Other businesses the answers name in the same category, most prominent first, at most five. Use only names that appear in the answers, spelled as they appear. Never invent one. Empty if none are named.',
+    items: object({
+      name: text('The business name, exactly as written in the answers.'),
+      why: text('One sentence: what the answers say about them, or why AI brings them up.'),
+    }),
+  },
+  claims: {
+    type: 'array',
+    description: 'Up to six specific statements the answers make about the business (what it sells, where it is, prices, people, history, awards), so the owner can check each one is right. Only statements the answers actually make.',
+    items: object({
+      claim: text('The statement, in plain words.'),
+      question: { type: 'integer', description: 'The question number, 1 to 8, where it appears.' },
+    }),
+  },
+  content_ideas: {
+    type: 'array',
+    description: 'Exactly three pages or posts the business should publish so AI can answer questions about it better. Each must fill a gap visible in these answers.',
+    items: object({
+      title: text('A working title for the page or post.'),
+      why: text('One sentence: which gap in the answers it fills.'),
+    }),
+  },
 });
 
 /** The Responses API `text.format` value for a schema. */

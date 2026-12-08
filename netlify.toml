@@ -1,6 +1,6 @@
 [build]
   publish = "public"
-  command = "node scripts/inject-site-url.mjs"
+  command = "node scripts/inject-site-url.mjs && node scripts/write-runtime-config.mjs"
 
 [build.environment]
   NODE_VERSION = "22"

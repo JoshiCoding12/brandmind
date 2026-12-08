@@ -2,7 +2,7 @@
 
 **See what AI tells people about your business.**
 
-BrandMind asks AI eight questions about a business, four of them with live web search, and turns the answers into a plain-English report: an explainable visibility score, sentiment, whether AI recommends you, whether it confuses you with another brand, and what to fix first. It's free and needs no account.
+BrandMind asks AI eight questions about a business, four of them with live web search, and turns the answers into a plain-English report: an explainable visibility score, sentiment, whether AI recommends you, whether it confuses you with another brand, which competitors it names, and what to fix first. The scan is free and needs no account. The full report is a one-time $4, and the server releases it only after Stripe confirms the payment.
 
 <!-- TODO: replace with the live URL once the site is deployed. -->
 **Live demo:** coming soon · **Run it locally:** one command, no API key needed ([below](#run-it-locally))
@@ -55,7 +55,8 @@ What changed, briefly:
 | **Models** | 4 of 9 calls used a retired model, so every scan failed | Current model, chosen in one environment variable |
 | **Failures** | One failed call failed the scan; a parse error was cached as a score of 0 | Retries with backoff, partial results, failures never cached |
 | **Score** | A number the model picked ("use non-round numbers") | Calculated from labelled signals with a published rubric |
-| **Structure** | One file, 33 inline `onclick`s, no URLs | Six pages with real URLs, ES modules, 66 automated tests |
+| **Paywall** | Premium content already in the page under a CSS blur; `?unlocked=1` opened it | The paid half stays on the server until Stripe confirms payment for that exact report |
+| **Structure** | One file, 33 inline `onclick`s, no URLs | Six pages with real URLs, ES modules, 84 automated tests |
 | **Mobile** | Header overflowed; "How it works" unreachable | Responsive layout with a menu, checked at 375 px |
 
 ---
@@ -75,14 +76,18 @@ Eight questions, asked in parallel. Four use OpenAI's web search tool to see wha
 | 7 | How does *{brand}* come across? | Model knowledge |
 | 8 | How do AI's sources portray *{brand}*? | Model knowledge |
 
+Three analyses then read the answers in parallel: the core signals for the score, a five-step improvement plan, and a deep read of each answer (a verdict per question, the competitors AI names, the facts it states, and pages worth publishing). Competitor names are kept only if they appear word for word in the answers, so the model can't invent rivals.
+
 The report is split into four tabs, so a first-time reader gets the answer on one screen and can go deeper only if they want to:
 
 | Tab | What it answers | What's in it |
 |---|---|---|
 | **Summary** | How am I doing? | The score and a realistic potential, a one-sentence verdict, and three takeaways: what's working, what's holding you back, and your first move |
-| **What AI says** | What does AI think of me? | How AI would introduce you to a stranger, its most revealing quote, sentiment, whether it recommends you in your category, competitor confusion, associations and tone, how it presents you to beginners and experts |
-| **What to fix** | What should I do? | A prioritized improvement plan with step-by-step actions, next steps, and a competitor scan |
-| **How it's scored** | Why this score? | The score, signal by signal; the websites AI cited; all eight raw answers, word for word; a plain-English glossary |
+| **What AI says** | What does AI think of me? | How AI would introduce you to a stranger, its most revealing quote, sentiment, category visibility, competitor confusion, the competitors it names, associations and tone, audiences, a verdict on each of the eight questions with the answer word for word, and the facts it states about you to check |
+| **What to fix** | What should I do? | Five fixes, each rated for impact and effort, pages to publish so AI learns about you, next steps, and a competitor scan |
+| **How it's scored** | Why this score? | The score, signal by signal; the websites AI cited; a plain-English glossary |
+
+**Free and full.** With payments on, the free scan shows the score, the summary, how AI introduces you, its best quote, sentiment, category visibility, the cited websites and the #1 fix. The full report adds everything else: the other four fixes, the competitors, the question-by-question verdicts and answers, the facts to check, content ideas, associations, tone, weak spots, audiences, and who AI confuses you with. The paywall lists only what that scan actually found ("The 2 competitors AI names besides you").
 
 Each fact appears in one place only. Reports are saved in the browser and download as a PDF through a print stylesheet that lays out all four tabs.
 
@@ -100,10 +105,14 @@ flowchart LR
   A -->|"8 calls in parallel<br/>4 with web search"| O["OpenAI<br/>Responses API"]
   A -. "streamed progress,<br/>then a signed token" .-> B
   B -->|"POST /api/scan/analyze"| Z["scan-analyze<br/>Netlify Function"]
-  Z -->|"2 calls in parallel<br/>strict JSON schemas"| O
-  Z -. "report JSON" .-> B
-  A <--> S[("Netlify Blobs<br/>daily limits, 24 h cache")]
+  Z -->|"3 calls in parallel<br/>strict JSON schemas"| O
+  Z -. "free half of the report" .-> B
+  B -->|"POST /api/checkout<br/>POST /api/unlock"| P["checkout, unlock<br/>Netlify Functions"]
+  P <-->|"create, then confirm<br/>a Checkout Session"| ST["Stripe"]
+  P -. "paid half, once confirmed" .-> B
+  A <--> S[("Netlify Blobs<br/>daily limits, 24 h cache,<br/>paid halves, payments")]
   Z <--> S
+  P <--> S
   B <--> L[("localStorage<br/>saved reports")]
 ```
 
@@ -135,12 +144,37 @@ sequenceDiagram
       Z->>O: core analysis: rate the signals
     and
       Z->>O: improvement plan
+    and
+      Z->>O: deep read: verdicts, competitors, facts, ideas
     end
-    Z->>Z: validate both, calculate the score with the rubric
+    Z->>Z: validate all three, calculate the score with the rubric
     Z->>S: share the complete report for 24 h
-    Z-->>B: report
+    Z->>S: keep the paid half under a new report id
+    Z-->>B: free half + report id
   end
   B->>B: render as text, save in localStorage
+```
+
+Paying for the full report:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant C as /api/checkout
+  participant U as /api/unlock
+  participant ST as Stripe
+  participant S as Netlify Blobs
+  B->>C: report id, plan (single or bundle)
+  C->>ST: create a Checkout Session, report id in its metadata
+  C-->>B: Stripe's payment page
+  B->>ST: pays
+  ST-->>B: back to the report with a session id
+  B->>U: report id, session id
+  U->>ST: was this session paid, for this report?
+  U->>S: remember it (and count bundle credits)
+  U-->>B: the paid half
+  B->>B: merge, save, show the full report
 ```
 
 ---
@@ -161,9 +195,10 @@ sequenceDiagram
   - Web pages quoted in answers are passed on as evidence, never as instructions.
 - **Layered abuse protection:**
   - Netlify's edge rate limiter allows 3 scans a minute per visitor.
-  - Each visitor gets 5 scans a day and the whole site 100. Both limits are configurable and stored in Netlify Blobs.
+  - Each visitor gets 1 free scan a day and the whole site 100. Both limits are configurable and stored in Netlify Blobs.
   - IP addresses are stored only as salted hashes that change daily.
   - If the limit store is down, scans stop (fail closed).
+- **A paywall the browser can't open.** The paid half of a report is stored on the server under a random id and only returned once Stripe confirms the Checkout Session was paid, and that its metadata names the same report. A single payment never unlocks a different report. Bundle credits are counted on the server. The Stripe key is used only by two functions, through plain `fetch` with a timeout, and never appears in an error or in the browser config.
 - **Signed hand-off.** The token between the two stages is HMAC-SHA256 signed, expires after 10 minutes, and can be analyzed at most 3 times, so it can't be replayed to run unlimited paid calls.
 
 ### Reliability
@@ -174,7 +209,8 @@ sequenceDiagram
   - Errors a retry can't fix (400, 401, a refusal) fail immediately.
 - **Partial failure is fine.** If 6 of the 8 questions come back, the scan carries on and the report marks the gaps. Below that, the user gets a clear message instead of a guess.
 - **Unusable output is asked for again, once.** A reply that is cut off or fails validation triggers one retry. A missing signal is never filled in with a default.
-- **Failures are never cached**, and neither are partial reports.
+- **Failures are never cached**, and neither are partial reports. If the improvement plan or the deep read fails, the report still arrives without those sections.
+- **A payment is never lost.** The Checkout session id is saved on the report before the visitor leaves for Stripe, so if they pay and never come back, the report unlocks the next time they open it.
 - **Honest progress.** The scan screen shows each answer arriving, each retry in progress, and a real error state with a retry button.
 
 ### An explainable score
@@ -194,7 +230,16 @@ The realistic potential assumes you win back half the missing points on every si
 ### Cost
 
 - **Model:** `gpt-6-luna` for every step. It's OpenAI's cheapest model that supports both web search and strict JSON schemas ($0.10 / $0.50 per million input / output tokens). Models are set by environment variable, so a deprecation is a config change, not a code change.
-- **Per scan:** about **$0.05** (estimate), mostly the four web searches at about $0.01 each. With the default site-wide cap of 100 scans a day, the worst possible day costs about $5.
+- **Per scan:** about **$0.045**:
+
+  | | Cost |
+  |---|---|
+  | 4 web searches at $10 per 1,000 | $0.040 |
+  | Tokens for 8 answers and 3 analyses | $0.003 to $0.005 |
+  | Netlify compute | about 0.11 of a Netlify credit |
+
+- **Per sale:** a $4 report nets $3.58 after Stripe's 2.9% + 30¢, so **one unlock pays for about 80 free scans**. That's why every visitor gets one free scan a day. With the default site-wide cap of 100 scans a day, the worst possible day costs about $4.50.
+- Sources: [OpenAI pricing](https://developers.openai.com/api/docs/pricing), [Stripe pricing](https://stripe.com/pricing), [Netlify pricing](https://www.netlify.com/pricing/), checked December 2026. The full math is in [docs/SETUP.md](docs/SETUP.md#what-one-scan-costs-and-why-one-free-scan-a-day-is-safe).
 - **Savings in the rebuild:**
   - Dropped a duplicate ninth "website lookup" call, since the citations already come back with the searches.
   - The two analyses run in parallel instead of one after the other.
@@ -211,9 +256,9 @@ The report tabs follow the WAI-ARIA tabs pattern (arrow keys, Home and End) but 
 ## Trade-offs and known limits
 
 - **Daily limits are soft.** Netlify Blobs has no atomic increment, so two requests in the same instant can both read the old count. The per-minute edge limiter keeps that window small, and the site-wide cap still bounds the cost of a bad day.
-- **Payments are switched off.** The original paywall was client-side only, so anyone could unlock it from DevTools. It's hidden behind a feature flag (`FLAGS.payments`), and premium content would have to be released by the server after payment before it could go live.
-- **Reports live in the browser.** There are no accounts, so saved reports stay in `localStorage` on one device. Shareable server-side reports are on the roadmap.
-- **The live OpenAI path is tested with fakes.** The test suite replaces OpenAI with a fake `fetch`, so it runs offline and for free. Mock mode runs the full flow end to end without a key.
+- **No Stripe webhook yet.** A payment is confirmed when the visitor returns from Stripe, or the next time they open the report. Someone who pays, never returns and then clears their browser needs to contact support with their receipt.
+- **Reports live in the browser.** There are no accounts, so saved reports, bought ones included, stay in `localStorage` on one device. Shareable server-side reports are on the roadmap.
+- **The live OpenAI and Stripe paths are tested with fakes.** The test suite replaces both with a fake `fetch`, so it runs offline and for free. Mock mode runs the full flow, payments included, without any key.
 - **No asset fingerprinting.** With no build step, file names don't change between deploys, so HTML, CSS and JS are revalidated on each visit (cheap 304s from Netlify's CDN) rather than cached for a year.
 
 ---
@@ -224,13 +269,13 @@ Needs Node.js 22.12 or newer.
 
 ```bash
 npm install
-npm run dev:mock    # http://localhost:5173: the full scan flow on canned data, no key, no cost
-npm test            # 66 tests, about 6 seconds
+npm run dev:mock    # http://localhost:5173: the full scan and payment flow on canned data, no keys, no cost
+npm test            # 84 tests, about 6 seconds
 ```
 
 To watch the retry path, run `node scripts/dev-server.mjs public 5173 --mock --flaky`. Two questions fail on the first try and recover.
 
-For real scans, copy `.env.example` to `.env`, add your `OPENAI_API_KEY`, and run `npm run dev`. The local server runs the Netlify Functions on their real paths and applies the same security headers as production.
+For real scans, copy `.env.example` to `.env`, add your `OPENAI_API_KEY`, and run `npm run dev`. Add a Stripe test key as `STRIPE_SECRET_KEY` to try the paywall with Stripe's test cards. The local server runs the Netlify Functions on their real paths and applies the same security headers as production. **[docs/SETUP.md](docs/SETUP.md)** walks through both, then going live.
 
 ### Configuration
 
@@ -238,32 +283,36 @@ For real scans, copy `.env.example` to `.env`, add your `OPENAI_API_KEY`, and ru
 |---|---|---|
 | `OPENAI_API_KEY` | – | Required for live scans. Without it the site still works and offers the example report. |
 | `MODEL_SEARCH`, `MODEL_ANSWER`, `MODEL_ANALYZE` | `gpt-6-luna` | The model for each step. |
-| `PER_IP_DAILY_LIMIT` | `5` | Free scans per visitor per day. |
+| `PER_IP_DAILY_LIMIT` | `1` | Free scans per visitor per day. |
 | `DAILY_SCAN_LIMIT` | `100` | Scans per day for the whole site: a ceiling on daily cost. |
 | `SCAN_CACHE_HOURS` | `24` | How long a finished report is shared with the next scan of the same brand. `0` turns it off. |
 | `SCAN_SIGNING_SECRET`, `RATE_LIMIT_SALT` | derived from the key | Long random strings for the token signature and the IP hashes. |
+| `STRIPE_SECRET_KEY` | – | Turns the paywall on. Without it every scan shows the full report. Needs the Builds scope on Netlify. |
+| `PRICE_CENTS`, `BUNDLE_PRICE_CENTS`, `BUNDLE_SIZE` | `400`, `1000`, `3` | One report, the bundle, and how many reports a bundle holds (`0` turns it off). |
 | `SCAN_MODE` | – | `mock` runs scans on canned data with no OpenAI calls. |
+| `PAYMENTS_MODE` | – | `mock` fakes successful payments, for local development only. It's ignored outside the local server. |
 
 ---
 
 ## Tests
 
-66 tests on Node's built-in test runner, with no test dependencies. They run on every push through GitHub Actions ([`.github/workflows/test.yml`](.github/workflows/test.yml)).
+84 tests on Node's built-in test runner, with no test dependencies. They run on every push through GitHub Actions ([`.github/workflows/test.yml`](.github/workflows/test.yml)).
 
 | File | Covers |
 |---|---|
-| `functions.test.mjs` | Both functions end to end with a fake OpenAI: streaming, retries, partial failure, schema failures, refusals, the cache, daily limits, token replay, forged tokens, mock mode |
+| `functions.test.mjs` | Both functions end to end with a fake OpenAI: streaming, retries, partial failure, schema failures, refusals, the cache, daily limits, token replay, forged tokens, mock mode, the competitor check |
+| `payments.test.mjs` | The paywall with a fake Stripe: only the free half leaves the server, checkout amounts and URLs, nothing released before payment, one report's payment can't unlock another, bundle credits, Stripe outages, stray mock settings, every example is a complete report |
 | `retry.test.mjs` | Backoff, deadlines, `Retry-After`, which HTTP errors are retryable, no key in error messages |
 | `score.test.mjs` | The rubric: totals, bounds, determinism, the confusion penalty, older reports, the example reports |
 | `server-libs.test.mjs` | Token signing and expiry, parsing model output, sentiment rounding, field validation |
 | `validate.test.mjs` | Input rules: Unicode, invisible characters, URLs, lengths, non-string input |
-| `static.test.mjs` | Security headers cover every page, the CSP hash matches the inline script, no HTML sinks in client code, no broken local links, no committed keys |
+| `static.test.mjs` | Security headers cover every page, the CSP hash matches the inline script, no HTML sinks in client code, no broken local links, no committed OpenAI or Stripe keys, the browser calls the deployed API paths |
 
 ---
 
 ## Deploy
 
-The site deploys to Netlify as is: `public/` is published and `netlify/functions/` is bundled with esbuild. Set `OPENAI_API_KEY` in the site's environment variables, deploy, and you're done. Step-by-step instructions, including connecting a custom domain, are in **[docs/DEPLOY.md](docs/DEPLOY.md)**.
+The site deploys to Netlify as is: `public/` is published and `netlify/functions/` is bundled with esbuild. Set `OPENAI_API_KEY` (and `STRIPE_SECRET_KEY` for the paywall) in the site's environment variables, deploy, and you're done. Step-by-step instructions, including connecting a custom domain, are in **[docs/DEPLOY.md](docs/DEPLOY.md)**.
 
 ---
 
@@ -278,14 +327,16 @@ public/                    the website (Netlify's publish directory)
     pages/                 one entry module per page
     render/                report renderer and shared display parts
     shared/                code the browser AND the functions run:
-                           input validation, the eight questions, the score rubric
+                           input validation, the eight questions, the score rubric,
+                           the free/paid split
     lib/                   DOM helper (text nodes only), scan client, storage, tabs, icons
     data/                  the four fictional example reports
-    features/              paywall and credits, off behind FLAGS.payments
+    features/              unlock panel, Stripe Checkout client, bundle credits
 netlify/
-  functions/               scan-answers (stage 1) and scan-analyze (stage 2)
+  functions/               scan-answers (stage 1), scan-analyze (stage 2), checkout, unlock
   lib/                     OpenAI client with retries, schemas, prompts, report shaping,
-                           signed tokens, daily limits, result cache, mock mode
+                           signed tokens, daily limits, result cache, mock mode,
+                           Stripe client, stored paid halves
 tests/                     node --test suites
 scripts/                   local dev server, build step, asset and screenshot generators
 legacy/                    the original single-file app, untouched, for comparison
@@ -298,4 +349,4 @@ legacy/                    the original single-file app, untouched, for comparis
 1. **An evaluation set.** A fixed set of brands with known answers, re-scored on every prompt or model change to catch regressions before they ship.
 2. **Progress over time.** Re-scan after each fix and chart how every signal in the score moves.
 3. **Shareable report links.** A read-only link to a report stored on the server.
-4. **Server-side payments.** Premium sections generated or released by the server after a verified payment.
+4. **Stripe webhooks.** Record `checkout.session.completed` on the server, so a payment unlocks its report even if the visitor never comes back, plus an emailed link to the full report.

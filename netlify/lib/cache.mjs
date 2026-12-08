@@ -11,7 +11,7 @@ import { envInt } from './http.mjs';
 import { namedStore } from './store.mjs';
 
 // Bump when the stored report shape changes, so old entries are ignored.
-const VERSION = 'v2';
+const VERSION = 'v3';
 
 const ttlMs = () => envInt('SCAN_CACHE_HOURS', 24) * 60 * 60 * 1000;
 

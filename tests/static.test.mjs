@@ -9,6 +9,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import answersFn, { config as answersConfig } from '../netlify/functions/scan-answers.mjs';
 import { config as analyzeConfig } from '../netlify/functions/scan-analyze.mjs';
+import { config as checkoutConfig } from '../netlify/functions/checkout.mjs';
+import { config as unlockConfig } from '../netlify/functions/unlock.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const pub = join(root, 'public');
@@ -81,7 +83,12 @@ test('the browser calls the same API paths the functions are deployed on', () =>
   assert.equal(typeof answersFn, 'function');
 });
 
-test('no secret-looking strings are committed in the site or functions', () => {
+test('the browser calls the same payment paths the functions are deployed on', () => {
+  const payments = read(pub, 'js', 'features', 'payments.js');
+  for (const { path } of [checkoutConfig, unlockConfig]) assert.ok(payments.includes(`'${path}'`), path);
+});
+
+test('no secret-looking strings (OpenAI or Stripe keys) are committed in the site or functions', () => {
   const files = [...walk(pub), ...walk(join(root, 'netlify'))].filter((f) => /\.(m?js|html|css|json)$/.test(f));
-  for (const file of files) assert.doesNotMatch(read(file), /\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}/, file);
+  for (const file of files) assert.doesNotMatch(read(file), /\b(?:sk-(?:proj-)?[A-Za-z0-9_-]{20,}|[sr]k_live_[A-Za-z0-9]{10,}|whsec_[A-Za-z0-9]{10,})/, file);
 });

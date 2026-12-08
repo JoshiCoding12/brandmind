@@ -21,6 +21,7 @@ import { createResponse, extractCitations, extractText, models, UpstreamError, w
 import { ANSWER_INSTRUCTIONS } from '../lib/prompts.mjs';
 import { reserveScan } from '../lib/limits.mjs';
 import { readCachedReport } from '../lib/cache.mjs';
+import { publishReport } from '../lib/reports.mjs';
 import { signingSecret, signToken } from '../lib/token.mjs';
 import { mockAnswer } from '../lib/mock.mjs';
 import { validateScanInput } from '../../public/js/shared/validate.js';
@@ -72,15 +73,19 @@ export default async (req, context) => {
     apiKey = env('OPENAI_API_KEY');
     secret = signingSecret();
     if ((!mock && !apiKey) || !secret) {
-      return fail(503, 'not_configured', 'Live scans are switched off on this deployment. The sample report shows everything a scan produces.');
+      return fail(503, 'not_configured', 'Live scans are switched off on this deployment. The example report shows everything a scan produces.');
     }
     const result = validateScanInput(await readJson(req, 1024));
     if (!result.ok) return fail(400, 'invalid_input', result.message, { field: result.field });
     input = result.value;
 
     // A recent report for the same brand costs nothing and uses no free scan.
+    // With payments on, the visitor gets the free half and a fresh report id of their own.
     const cached = mock ? null : await readCachedReport(input.brand, input.industry);
-    if (cached) return eventStream([{ type: 'start', total: QUESTIONS.length }, { type: 'report', data: cached, cached: true }]);
+    if (cached) {
+      const data = await publishReport(cached, input);
+      return eventStream([{ type: 'start', total: QUESTIONS.length }, { type: 'report', data, cached: true }]);
+    }
 
     await reserveScan(clientIp(req, context));
   } catch (err) {

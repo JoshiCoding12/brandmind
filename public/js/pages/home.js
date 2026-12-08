@@ -1,7 +1,6 @@
 import './common.js';
 import { $, $$, h, mount, observeReveal } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { FLAGS } from '../config.js';
 import { displayBrand } from '../lib/format.js';
 import { buildQuestions, KIND_LABEL } from '../shared/questions.js';
 import { validateScanInput } from '../shared/validate.js';
@@ -264,13 +263,15 @@ async function startScan(scan) {
       setCachedScan(scan.brand, scan.industry, data);
       markScanTime();
     }
-    const record = saveReport({ ...scan, data, unlocked: !FLAGS.payments });
+    // A locked report holds only the free half; the server keeps the rest until it's paid for.
+    const unlocked = !data?.locked;
+    const record = saveReport({ ...scan, data, unlocked });
     stopTimers();
     if (record) {
       location.assign(`/report.html?id=${encodeURIComponent(record.id)}`);
     } else {
       // Storage is full or blocked: hand the result over for this tab only.
-      sessionStorage.setItem('bm_unsaved_report', JSON.stringify({ ...scan, data, ts: Date.now(), unlocked: !FLAGS.payments }));
+      sessionStorage.setItem('bm_unsaved_report', JSON.stringify({ ...scan, data, ts: Date.now(), unlocked }));
       location.assign('/report.html?id=unsaved');
     }
   } catch (err) {

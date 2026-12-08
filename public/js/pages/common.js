@@ -2,8 +2,8 @@
 
 import { $, h } from '../lib/dom.js';
 import { icon, hydrateIcons } from '../lib/icons.js';
-import { FLAGS } from '../config.js';
-import { getCredits, handlePaymentReturn } from '../features/credits.js';
+import { FLAGS, priceLabel } from '../config.js';
+import { getCredits } from '../features/credits.js';
 
 document.documentElement.classList.add('js');
 hydrateIcons();
@@ -30,15 +30,21 @@ if (toggle && menu) {
 document.querySelectorAll('[data-payments]').forEach((el) => {
   el.hidden = (el.dataset.payments === 'on') !== FLAGS.payments;
 });
+document.querySelectorAll('[data-price]').forEach((el) => { el.textContent = priceLabel(); });
 
-// ---- Credits (payments flag only) ----------------------------------------
+// ---- Bundle credits: shown only to someone who has some ----------------------
 if (FLAGS.payments) {
-  handlePaymentReturn();
   const actions = $('.site-header__actions');
-  const chip = h('a', { class: 'credit-chip', href: '/#compare', title: 'Credits unlock reports without paying again' },
-    h('span', { class: 'mono' }, String(getCredits())), ' credits');
+  const chip = h('a', { class: 'credit-chip', href: '/reports.html', title: 'Bundle credits unlock a full report without paying again' },
+    h('span', { class: 'mono' }), h('span'));
+  const update = (n) => {
+    chip.hidden = n <= 0;
+    chip.firstChild.textContent = String(n);
+    chip.lastChild.textContent = n === 1 ? ' credit' : ' credits';
+  };
+  update(getCredits());
   actions?.prepend(chip);
-  document.addEventListener('credits:change', (e) => { chip.firstChild.textContent = String(e.detail); });
+  document.addEventListener('credits:change', (e) => update(e.detail));
 }
 
 // ---- Footer year ------------------------------------------------------------

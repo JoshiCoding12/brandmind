@@ -15,7 +15,8 @@ body {
 
 .site-header, .site-footer, .skip-link, .report-actions, .tabs-bar, .tab-pager, .summary-foot,
 .breadcrumb, .competitor, .toast, .report-notice a, .teaser__more,
-.glance__link, .summary__how, .next__step .btn { display: none !important; }
+.glance__link, .summary__how, .next__step .btn,
+.unlock, .locked-note .btn, .pay-status { display: none !important; }
 
 /* Every tab, one after another, each starting on a new page with its name. */
 .tab-panel[hidden] { display: block !important; }
@@ -43,7 +44,8 @@ body {
 .report-head .h1 { font-size: 26pt; }
 
 .card, .summary, .callout, .tip, .quote-card, .checklist li, .disclosure, .breakdown__row,
-.site-list__item, .metric-card, .name-row, .audience, .fact { break-inside: avoid; }
+.site-list__item, .metric-card, .name-row, .audience, .fact,
+.qa, .rival, .claim, .idea, .locked-note { break-inside: avoid; }
 .card, .unlock { box-shadow: none !important; }
 
 .summary { grid-template-columns: 5fr 6fr; }
@@ -60,10 +62,9 @@ body {
 .analysis-text p { font-size: 11.5pt; }
 
 .grid-2, .tips { grid-template-columns: repeat(2, 1fr); }
-.tips { grid-template-columns: repeat(3, 1fr); }
 .site-list { grid-template-columns: repeat(2, 1fr); }
 
-.raw > summary { min-height: 0; padding: 6pt 0; }
+.raw > summary, .qa__answer > summary { min-height: 0; padding: 6pt 0; }
 .disclosure__chevron { display: none; }
 
 a { color: inherit !important; text-decoration: none !important; }

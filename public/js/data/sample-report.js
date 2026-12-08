@@ -1,7 +1,9 @@
-// Sample report for a FICTIONAL brand. It uses exactly the same data shape a
-// real scan produces, and is rendered by the same report renderer. It is
-// always labelled as an example in the UI, and its links are not clickable.
-// Like a real scan, its score is calculated from the signals by the rubric.
+// Example report for a FICTIONAL brand (every business named in it is made
+// up too). It uses exactly the same data shape a real scan produces, with every
+// paid section filled in, and is rendered by the same report renderer. It is
+// always labelled as a fictional example, and its links are not clickable.
+// Like a real scan, its score is calculated from the signals by the rubric, and
+// every competitor it lists is named in its own answers.
 
 import { withScore } from '../shared/score.js';
 
@@ -32,9 +34,11 @@ export const SAMPLE_REPORT = Object.freeze({
     category_visibility_meaning: 'Local discovery through AI is working for you; national, online-order discovery is not. That gap is where most of your upside from AI-driven traffic sits.',
     brand_confusion: 'Fernholm Café',
     improvement_tips: [
-      { title: 'Publish an About page AI can quote', detail: 'State when you were founded, where you roast, what you are known for and where you ship, in plain factual sentences rather than marketing copy.' },
-      { title: 'Separate yourself from Fernholm Café', detail: 'Use your full name, Fernhollow Coffee Roasters, on every profile and mention your Portland roastery so AI stops blending the two businesses.' },
-      { title: 'Get listed where AI looks for roasters', detail: 'Submit your beans to roaster directories and coffee review sites that AI cites when people ask where to buy specialty coffee online.' },
+      { title: 'Publish an About page AI can quote', detail: 'State when you were founded, where you roast, what you are known for and where you ship, in plain factual sentences rather than marketing copy.', impact: 'high', effort: 'quick' },
+      { title: 'Separate yourself from Fernholm Café', detail: 'Use your full name, Fernhollow Coffee Roasters, on every profile and mention your Portland roastery so AI stops blending the two businesses.', impact: 'high', effort: 'moderate' },
+      { title: 'Get listed where AI looks for roasters', detail: 'Submit your beans to roaster directories and coffee review sites that AI cites when people ask where to buy specialty coffee online.', impact: 'high', effort: 'moderate' },
+      { title: 'Write about where your coffee comes from', detail: 'AI gives experienced buyers few specifics about your sourcing. A page per origin, with the farm, the process and why you chose it, gives it something to say.', impact: 'medium', effort: 'moderate' },
+      { title: 'Ask online customers for reviews', detail: 'Almost every review AI quotes is about the café. A short follow-up email after a bean order would add reviews of the product people buy online.', impact: 'medium', effort: 'quick' },
     ],
     ai_visibility_steps: [
       { step: 'Make your website the source of truth', why: 'AI repeats facts it can find stated plainly; a structured About page and clear product pages give it something accurate to quote.' },
@@ -52,10 +56,38 @@ export const SAMPLE_REPORT = Object.freeze({
     name_recognizability: 'Your name is distinctive within coffee, but close enough to Fernholm Café that AI occasionally merges the two. Using your full name consistently reduces that risk.',
     name_rec_good: false,
     full_summary: 'AI has a clear and mostly positive picture of Fernhollow Coffee Roasters as a Portland roaster known for light roasts and a friendly café. That picture is local: you show up in city-specific questions but rarely in broader ones about buying specialty beans online. The main risks are confusion with a similarly named café and thin information about your online shop. Fixing naming consistency and giving AI clear, quotable facts about what you sell and ship are the fastest ways to raise your score.',
+    competitors: [
+      { name: 'Northline Coffee', why: 'Named first when AI is asked for specialty roasters to buy from online, because it ships nationally and is widely reviewed.' },
+      { name: 'Copperleaf Roasters', why: 'Recommended alongside Northline as a larger roaster with national distribution.' },
+      { name: 'Ridgeway Roasting Co.', why: 'Listed next to you as a Portland neighborhood favorite, so it competes with you for local recommendations.' },
+    ],
+    question_insights: [
+      { question: 1, verdict: 'strong', takeaway: 'AI describes you accurately: a Portland small-batch roaster with an east-side café and an online shop.' },
+      { question: 2, verdict: 'strong', takeaway: 'The praise is specific (light roasts, friendly staff) and the complaints are minor and about the café, not the coffee.' },
+      { question: 3, verdict: 'partial', takeaway: 'AI recommends you for Portland, but sends anyone buying beans online to bigger roasters.' },
+      { question: 4, verdict: 'partial', takeaway: 'AI knows about the mix-up with Fernholm Café, so some answers may describe the wrong business.' },
+      { question: 5, verdict: 'strong', takeaway: 'AI\'s short description of you is accurate and on-brand.' },
+      { question: 6, verdict: 'strong', takeaway: 'AI has a clear picture of your ideal customer: light-roast fans who value an independent café.' },
+      { question: 7, verdict: 'partial', takeaway: 'Positive but generic: AI has few examples of your own voice to draw on.' },
+      { question: 8, verdict: 'strong', takeaway: 'The three adjectives AI picks (approachable, quality-focused, local) are ones you would choose yourself.' },
+    ],
+    claims: [
+      { claim: 'You roast in small batches in Portland, Oregon.', question: 1 },
+      { claim: 'You focus on light-roast, single-origin coffees.', question: 1 },
+      { claim: 'You sell whole beans through your website.', question: 1 },
+      { claim: 'Your café is on the east side of Portland.', question: 1 },
+      { claim: 'Your prices are higher than nearby chains.', question: 2 },
+      { claim: 'Your café has limited seating and weekend waits.', question: 2 },
+    ],
+    content_ideas: [
+      { title: 'Order Fernhollow beans online: what we roast and where we ship', why: 'AI has almost nothing to say about your online shop, so it sends online buyers to roasters that do explain theirs.' },
+      { title: 'About Fernhollow Coffee Roasters (not Fernholm Café)', why: 'One plain page with your full name, address and founding story gives AI a clear way to tell the two businesses apart.' },
+      { title: 'Our origins: the farms behind each single origin', why: 'Experienced buyers ask AI about sourcing, and the answers have no specifics about yours.' },
+    ],
     raw_responses: [
-      'Fernhollow Coffee Roasters is an independent specialty coffee roaster based in Portland, Oregon. It roasts in small batches with a focus on light-roast, single-origin coffees, sells whole beans through its website, and runs a café on the city\'s east side. Local guides describe it as a neighborhood favorite rather than a national brand.',
+      'Fernhollow Coffee Roasters is an independent specialty coffee roaster based in Portland, Oregon. It roasts in small batches with a focus on light-roast, single-origin coffees, sells whole beans through its website, and runs a café on the city\'s east side. Local guides list it alongside Ridgeway Roasting Co. as a neighborhood favorite rather than a national brand.',
       'Positive: customers praise the light roasts, the knowledgeable and friendly staff, and the café\'s relaxed atmosphere. Negative: some reviews mention limited seating, weekend waits, and prices that are higher than nearby chains. Overall, sentiment in local reviews is clearly positive.',
-      'For Portland specifically, yes. Fernhollow would be a reasonable mention for someone who likes light roasts. For a general "best specialty coffee roasters" question, I would more likely recommend larger, widely reviewed roasters with national distribution.',
+      'For Portland specifically, yes. Fernhollow would be a reasonable mention for someone who likes light roasts. For a general "best specialty coffee roasters" question, I would more likely recommend larger, widely reviewed roasters with national distribution, such as Northline Coffee or Copperleaf Roasters.',
       'There is some potential for confusion with Fernholm Café, a separately owned café with a similar name. A few listings and reviews appear to mix the two, which can blur which business is being described.',
       'Light-roast single origins; small-batch roasting; Portland neighborhood café; friendly, unhurried service.',
       'Fernhollow suits coffee drinkers who prefer bright, light-roasted coffee and value an independent local café. Its ideal customer is a Portland resident or visitor who cares more about origin and roast style than speed or price.',

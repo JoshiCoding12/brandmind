@@ -1,6 +1,10 @@
-// Renders a full report from a saved record ({ brand, industry, ts, data }).
-// Used for real scans, saved reports and the sample. All text goes in via
+// Renders a report from a saved record ({ brand, industry, ts, data }).
+// Used for real scans, saved reports and the example. All text goes in via
 // text nodes, so AI output can never inject markup.
+//
+// A locked report (data.locked, payments on) holds only the free half: the
+// server keeps the rest until Stripe confirms a payment, so the paid sections
+// are shown as a list of what's inside, never as blurred real content.
 
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
@@ -12,6 +16,7 @@ import {
 import { buildQuestions, KIND_LABEL } from '../shared/questions.js';
 import { POTENTIAL_SHARE, scoreReport } from '../shared/score.js';
 import { scoreScale, sentimentBar, sentimentLegend, statusLabel } from './parts.js';
+import { priceLabel } from '../config.js';
 
 const has = (v) => v != null && String(v).trim() !== '';
 const text = (v, fallback = 'Not available for this scan.') => (has(v) ? String(v) : fallback);
@@ -100,11 +105,12 @@ function atAGlance(record, { locked }) {
   else if (conf) risk = [locked ? 'AI sometimes confuses you with another brand.' : `AI sometimes confuses you with ${conf}.`, '#confusion'];
   else if (vis.key === 'no') risk = ['AI does not mention you when people ask for businesses like yours.', '#perception'];
   else if (sent.negative >= 20) risk = [`A noticeable share of what AI says is negative (${sent.negative}%).`, '#perception'];
+  else if (!locked && (d.competitors || []).length) risk = [`AI also names ${d.competitors.length === 1 ? 'a competitor' : `${d.competitors.length} competitors`} when people ask about your category.`, '#competitors'];
   else risk = ['AI\'s picture of you has gaps that competitors can fill first.', locked ? '#unlock' : '#associations'];
 
   const tip = firstTip(d);
   const move = tip
-    ? [locked ? 'Your first improvement is ready in the full report.' : `Start with: ${tip}.`, locked ? '#unlock' : '#plan']
+    ? [`Start with: ${tip}.`, '#plan']
     : ['Read the full analysis for what to change first.', '#analysis'];
 
   const item = (label, [line, href], tone) => h('li', { class: 'glance__item', 'data-tone': tone },
@@ -132,10 +138,12 @@ function readingGuide() {
       term('Sentiment', 'The tone of the AI answers about you: positive, neutral or negative. It always adds up to 100%.'),
       term('Category visibility', 'Whether AI names you when someone asks for a business like yours, without mentioning you by name.'),
       term('Competitor confusion', 'Whether AI mixes you up with a business that has a similar name.'),
-      term('Web search and model knowledge', 'Four questions let AI search the live web; four test only what the model already knows. The raw answers above show each one word for word.'))));
+      term('Question verdicts', 'Strong: the answer knows you and says specific, useful things. Partial: vague, generic or partly wrong. Missing: the answer does not know you.'),
+      term('Impact and effort', 'Each fix is rated for how much it should change what AI says about you, and how long it takes: a quick win, a few days, or a bigger project.'),
+      term('Web search and model knowledge', 'Four questions let AI search the live web; four test only what the model already knows. Question by question shows each answer word for word.'))));
 }
 
-function nextSteps(record, { locked, onPrint }) {
+function nextSteps(record, { onPrint }) {
   const d = record.data;
   const tip = firstTip(d);
   const step = (num, title, desc, action) => h('li', { class: 'next__step card' },
@@ -147,8 +155,8 @@ function nextSteps(record, { locked, onPrint }) {
   const first = record.sample
     ? step(1, 'Scan your own brand', 'This is a fictional example. A scan of your business takes under a minute and is free.',
       h('a', { class: 'btn btn-primary btn-sm', href: '/#scan' }, icon('search'), 'Run a free scan'))
-    : step(1, 'Make your first fix', tip && !locked ? `Start with "${tip}". It is the change most likely to move your score.` : 'The improvement plan lists the changes most likely to move your score, in order.',
-      h('a', { class: 'btn btn-secondary btn-sm', href: locked ? '#unlock' : '#plan' }, icon('listChecks'), 'Open the plan'));
+    : step(1, 'Make your first fix', tip ? `Start with "${tip}". It is the change most likely to move your score.` : 'The improvement plan lists the changes most likely to move your score, in order.',
+      h('a', { class: 'btn btn-secondary btn-sm', href: '#plan' }, icon('listChecks'), 'Open the plan'));
 
   return section({ id: 'next', title: 'What to do next', nav: 'Next steps',
     intro: 'A simple order to work in, whether this is your first report or your tenth.' },
@@ -198,13 +206,15 @@ function introduction(record) {
     h('figcaption', null, 'Synthesized from the live AI answers in this scan')));
 }
 
-function whatAISays(d) {
+function whatAISays(d, { locked }) {
   return section({ id: 'quote', title: 'What AI actually says about you', nav: 'What AI says',
     intro: 'The single most revealing line from the eight answers.' },
   h('figure', { class: 'quote-card' },
     icon('quote', { className: 'quote-card__mark' }),
     h('blockquote', null, h('p', null, text(d.best_quote))),
-    h('figcaption', null, 'Quoted word for word from the ', h('a', { href: '#raw' }, 'raw answers'))),
+    h('figcaption', null, locked
+      ? 'Quoted word for word from the eight AI answers'
+      : ['Quoted word for word from the ', h('a', { href: '#questions' }, 'AI answers')])),
   h('div', { class: 'callout' },
     icon('info'),
     h('p', null, "If anything above is wrong, outdated, or off, that's actually useful to know. It means AI doesn't have a clear enough picture of your business yet and is filling in the gaps on its own. The less accurate AI is about you, the more your online presence needs work.")));
@@ -237,9 +247,9 @@ function confusion(d, { locked, onUnlock }) {
         h('strong', null, 'Confusion detected'),
         h('p', null,
           'AI is mixing your brand with ',
-          locked ? h('span', { class: 'masked', 'aria-label': 'hidden brand name' }, '•'.repeat(Math.min(14, name.length))) : h('strong', null, name),
+          locked ? h('span', { class: 'masked', 'aria-label': 'a brand name shown in the full report' }, '••••••••••') : h('strong', null, name),
           '. Potential customers asking AI for recommendations may be directed to a competitor instead.'),
-        locked && h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: onUnlock }, 'Unlock to see who', icon('arrowRight'))))
+        locked && h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: onUnlock }, icon('lock'), 'Unlock to see who')))
     : h('div', { class: 'callout callout--ok' },
       icon('shield'),
       h('div', null,
@@ -274,17 +284,30 @@ function websites(record) {
     record.sample ? ' (Links are disabled in example reports.)' : ''));
 }
 
+const IMPACT = { high: ['High impact', 'excellent'], medium: ['Medium impact', 'good'], low: ['Lower impact', 'unknown'] };
+const EFFORT = { quick: 'Quick win', moderate: 'A few days', big: 'Bigger project' };
+
+function tipCard(t, i) {
+  const impact = IMPACT[t.impact];
+  const effort = EFFORT[t.effort];
+  return h('li', { class: 'tip card' },
+    h('div', { class: 'tip__head' },
+      h('span', { class: 'tip__num mono' }, pad2(i + 1)),
+      (impact || effort) && h('p', { class: 'tip__tags' },
+        impact && h('span', { class: 'badge', 'data-tier': impact[1] }, impact[0]),
+        effort && h('span', { class: 'badge' }, effort))),
+    h('h3', { class: 'tip__title' }, text(t.title, `Fix ${i + 1}`)),
+    h('p', { class: 'tip__detail' }, text(t.detail)));
+}
+
 function plan(d) {
-  const tips = (d.improvement_tips || []).map((t, i) => (typeof t === 'object' ? t : { title: `Tip ${i + 1}`, detail: t }));
+  const tips = (d.improvement_tips || []).map((t, i) => (typeof t === 'object' ? t : { title: `Fix ${i + 1}`, detail: t }));
   const steps = d.ai_visibility_steps || [];
   return section({ id: 'plan', title: 'Improvement plan', nav: 'Improvement plan', premium: true,
-    intro: 'Specific, prioritized actions for your brand, not generic advice.' },
+    intro: 'Specific fixes for your brand, most impactful first, each rated for impact and effort.' },
   tips.length
-    ? h('ol', { class: 'tips', role: 'list' }, tips.map((t, i) => h('li', { class: 'tip card' },
-      h('span', { class: 'tip__num mono' }, pad2(i + 1)),
-      h('h3', { class: 'tip__title' }, text(t.title, `Tip ${i + 1}`)),
-      h('p', { class: 'tip__detail' }, text(t.detail)))))
-    : h('p', { class: 'muted' }, 'No tips were generated for this scan.'),
+    ? h('ol', { class: 'tips', role: 'list' }, tips.map(tipCard))
+    : h('p', { class: 'muted' }, 'No fixes were generated for this scan.'),
   steps.length > 0 && h('div', { class: 'steps-block' },
     h('h3', { class: 'h3' }, 'How to make AI see your brand'),
     h('p', { class: 'muted steps-block__sub' }, 'Step-by-step actions that directly improve how well AI recalls you.'),
@@ -336,34 +359,98 @@ function nameAndAnalysis(d) {
     h('div', { class: 'analysis-text' }, h('p', null, text(d.full_summary))));
 }
 
-function rawAnswers(record) {
+const VERDICT = { strong: ['Strong', 'excellent'], partial: ['Partial', 'fair'], missing: ['Missing', 'weak'] };
+
+/** Every question: what the answer means for you, then the answer word for word. */
+function questionByQuestion(record) {
+  const d = record.data;
   const questions = buildQuestions(record.brand, record.industry);
-  const answers = record.data.raw_responses || [];
-  return section({ id: 'raw', title: 'Raw AI answers', nav: 'Raw answers', premium: true,
-    intro: 'All eight questions and the unedited answers. Four used live web search; four test what the model already knows.' },
-  h('div', { class: 'raw-list' }, answers.map((answer, i) => {
-    const q = questions[i];
-    return h('details', { class: 'disclosure raw' },
-      h('summary', null,
-        h('span', { class: 'raw__num mono' }, `Q${i + 1}`),
-        h('span', { class: 'raw__label' }, q ? q.label : `Question ${i + 1}`),
-        q && h('span', { class: `badge ${q.kind === 'search' ? 'badge--accent' : ''}` }, KIND_LABEL[q.kind]),
-        icon('chevronDown', { className: 'disclosure__chevron' })),
-      h('div', { class: 'disclosure__body' },
-        q && h('p', { class: 'raw__prompt mono' }, q.prompt),
-        h('p', { class: 'raw__answer' }, text(answer, 'No answer was returned for this question.'))));
+  const answers = d.raw_responses || [];
+  const insights = new Map((d.question_insights || []).map((q) => [q.question, q]));
+  const tally = { strong: 0, partial: 0, missing: 0 };
+  insights.forEach((q) => { if (q.verdict in tally) tally[q.verdict] += 1; });
+
+  return section({ id: 'questions', title: 'Question by question', nav: 'Questions', premium: true,
+    intro: 'All eight questions, what each answer means for you, and the answer word for word. Four used live web search; four test what the model already knows.' },
+  insights.size > 0 && h('ul', { class: 'verdict-tally', role: 'list', 'aria-label': 'Verdicts across the eight answers' },
+    Object.entries(tally).map(([key, n]) => h('li', null, statusLabel(`${n} ${VERDICT[key][0].toLowerCase()}`, VERDICT[key][1])))),
+  h('ol', { class: 'qa-list', role: 'list' }, questions.map((q, i) => {
+    const insight = insights.get(i + 1);
+    const verdict = insight && VERDICT[insight.verdict];
+    return h('li', { class: 'qa card', id: `q${i + 1}` },
+      h('div', { class: 'qa__head' },
+        h('span', { class: 'qa__num mono' }, `Q${i + 1}`),
+        h('h3', { class: 'qa__label' }, q.label),
+        verdict && statusLabel(verdict[0], verdict[1])),
+      insight && h('p', { class: 'qa__takeaway' }, insight.takeaway),
+      h('details', { class: 'qa__answer' },
+        h('summary', null,
+          h('span', null, 'Read the full answer'),
+          h('span', { class: `badge ${q.kind === 'search' ? 'badge--accent' : ''}` }, KIND_LABEL[q.kind]),
+          icon('chevronDown', { className: 'disclosure__chevron' })),
+        h('p', { class: 'raw__prompt mono' }, q.prompt),
+        h('p', { class: 'raw__answer' }, text(answers[i], 'No answer was returned for this question.'))));
   })));
 }
 
-function teaser(d, onUnlock) {
+function competitors(d) {
+  const list = d.competitors || [];
+  return section({ id: 'competitors', title: 'Who AI names besides you', nav: 'Competitors', premium: true,
+    intro: 'Other businesses the answers bring up for your category, most prominent first. Every name here appears in the AI answers; none are added.' },
+  list.length
+    ? h('ol', { class: 'rivals', role: 'list' }, list.map((c, i) => h('li', { class: 'rival' },
+      h('span', { class: 'rival__num mono', 'aria-hidden': 'true' }, String(i + 1)),
+      h('div', null,
+        h('h3', { class: 'rival__name' }, c.name),
+        has(c.why) && h('p', { class: 'rival__why' }, c.why)))))
+    : h('div', { class: 'callout callout--ok' }, icon('shield'),
+      h('div', null, h('strong', null, 'No competitors named'), h('p', null, 'None of the eight answers pointed people to another business instead of you.'))));
+}
+
+function claims(d) {
+  const list = d.claims || [];
+  if (!list.length) return null;
+  return section({ id: 'claims', title: 'Facts AI states about you', nav: 'Facts to check', premium: true,
+    intro: 'Specific things AI tells people about your business. Check each one: anything wrong here is being repeated to customers.' },
+  h('ul', { class: 'claims card', role: 'list' }, list.map((c) => h('li', { class: 'claim' },
+    icon('check', { className: 'claim__icon' }),
+    h('p', { class: 'claim__text' }, c.claim),
+    c.question && h('a', { class: 'claim__source mono', href: `#q${c.question}`, 'aria-label': `From question ${c.question}` }, `Q${c.question}`)))));
+}
+
+function contentIdeas(d) {
+  const list = d.content_ideas || [];
+  if (!list.length) return null;
+  return section({ id: 'content', title: 'What to publish next', nav: 'Content ideas', premium: true,
+    intro: 'Pages or posts that would fill the gaps in what AI knows about you. AI learns from what is written about you, so these are the most direct way to change its answers.' },
+  h('ol', { class: 'ideas', role: 'list' }, list.map((c, i) => h('li', { class: 'idea card' },
+    h('span', { class: 'idea__num mono' }, pad2(i + 1)),
+    h('div', null,
+      h('h3', { class: 'idea__title' }, c.title),
+      has(c.why) && h('p', { class: 'idea__why' }, c.why))))));
+}
+
+function teaser(d) {
   const first = (d.improvement_tips || [])[0];
   if (!first) return null;
-  const t = typeof first === 'object' ? first : { title: 'Tip 1', detail: first };
-  return h('div', { class: 'teaser card card-pad' },
-    h('p', { class: 'eyebrow' }, 'Sneak peek: your #1 improvement'),
-    h('h3', { class: 'h3' }, text(t.title)),
-    h('p', { class: 'teaser__text' }, text(t.detail)),
-    h('button', { class: 'link-arrow teaser__more', type: 'button', onclick: onUnlock }, icon('lock'), 'Unlock to read the rest'));
+  const t = typeof first === 'object' ? first : { title: 'Fix 1', detail: first };
+  return section({ id: 'plan', title: 'Improvement plan', nav: 'Improvement plan',
+    intro: 'Your #1 fix is free. The full report has the rest, each rated for impact and effort.' },
+  h('ol', { class: 'tips tips--teaser', role: 'list' }, tipCard(t, 0)));
+}
+
+/** What a locked tab is missing, as a plain list, with one way to unlock. */
+function lockedNote(items) {
+  const list = items.filter(Boolean);
+  if (!list.length) return null;
+  return h('aside', { class: 'locked-note card', 'aria-label': 'In the full report' },
+    h('div', { class: 'locked-note__head' },
+      h('span', { class: 'locked-note__icon' }, icon('lock')),
+      h('div', null,
+        h('h2', { class: 'locked-note__title' }, `${list.length} more ${list.length === 1 ? 'section' : 'sections'} in the full report`),
+        h('p', { class: 'locked-note__sub' }, 'Written for your brand from this scan\'s answers.'))),
+    h('ul', { class: 'locked-note__list', role: 'list' }, list.map((item) => h('li', null, icon('lock'), item))),
+    h('a', { class: 'btn btn-primary', href: '#unlock' }, `Unlock the full report: ${priceLabel()}`, icon('arrowRight')));
 }
 
 function competitorCta(record, onCompetitor) {
@@ -400,7 +487,7 @@ function notice(record) {
       icon('info'),
       h('span', null,
         h('strong', null, 'Fictional example.'),
-        ` ${displayBrand(record.brand)} does not exist; this report shows the same format as a real scan. `,
+        ` ${displayBrand(record.brand)} is made up, but this is the complete report a scan produces, with every paid section open. `,
         h('a', { href: '/#scan' }, 'Scan your own brand')));
   }
   if (d.mock) {
@@ -428,7 +515,7 @@ export const REPORT_TABS = Object.freeze([
  * @returns {{ header: Element, body: Element, tabs: ReturnType<typeof createTabs> }}
  */
 export function buildReport(record, {
-  locked = false, justUnlocked = false, actions, paywall, onUnlock, onCompetitor, onPrint, onSelectTab,
+  locked = false, justUnlocked = false, status = null, actions, paywall, onUnlock, onCompetitor, onPrint, onSelectTab,
 } = {}) {
   const d = record.data || {};
   const brand = displayBrand(record.brand);
@@ -446,7 +533,8 @@ export function buildReport(record, {
         h('ul', { class: 'report-meta', role: 'list' },
           h('li', null, record.industry || 'General business'),
           h('li', null, `Scanned ${formatDate(d.generated_at ?? record.ts)}`),
-          h('li', null, d.mock ? 'Mock data, no AI called' : '8 questions, 4 with live web search'))),
+          h('li', null, d.mock ? 'Mock data, no AI called' : '8 questions, 4 with live web search'),
+          locked && h('li', null, 'Free version'))),
       actions));
 
   // Reports saved before the rubric existed have no signals and keep their original score.
@@ -456,8 +544,8 @@ export function buildReport(record, {
   const summaryPanel = [
     justUnlocked && h('div', { class: 'callout callout--ok', role: 'status' },
       icon('check'),
-      h('div', null, h('strong', null, 'Report unlocked'),
-        h('p', null, `Full AI perception analysis for ${brand}, yours to keep, forever.`))),
+      h('div', null, h('strong', null, justUnlocked === 'credit' ? 'Bundle credit used. Your full report is unlocked.' : 'Payment confirmed. Your full report is unlocked.'),
+        h('p', null, `Every section for ${brand} is open now, and it's saved in this browser.`))),
     d.is_unknown && h('div', { class: 'callout callout--warn' },
       icon('alert'),
       h('div', null, h('strong', null, 'AI has limited information about you'),
@@ -470,27 +558,38 @@ export function buildReport(record, {
       pager(null, { ...saysTab, hint: 'Read on:' })),
   ];
 
-  const premiumSays = [associations(d), audiences(d), nameAndAnalysis(d)];
+  const inside = d.premium_summary || {};
   const saysPanel = [
     introduction(record),
-    whatAISays(d),
+    whatAISays(d, { locked }),
     perception(d),
     confusion(d, { locked, onUnlock }),
-    ...(locked ? [] : premiumSays),
+    ...(locked
+      ? [lockedNote([
+        inside.competitors > 0 && `Who AI names besides you (${inside.competitors})`,
+        inside.confusion && 'The brand AI confuses you with',
+        'Associations, tone and weak spots',
+        'How AI presents you to beginners and to experts',
+        `Question by question: ${inside.questions > 0 ? 'a verdict on each answer, and ' : ''}all ${inside.answers || 8} answers word for word`,
+        inside.claims > 0 && `Facts AI states about you, to check (${inside.claims})`,
+        'The full written analysis',
+      ])]
+      : [
+        competitors(d),
+        associations(d),
+        audiences(d),
+        questionByQuestion(record),
+        claims(d),
+        nameAndAnalysis(d),
+      ]),
     pager(summaryTab, fixTab),
   ];
 
   const fixPanel = [
     ...(locked
-      ? [
-        h('div', { class: 'paywall-divider', role: 'separator' }, h('span', null, 'Full report')),
-        teaser(d, onUnlock) ?? '',
-        h('div', { class: 'locked-wrap' },
-          h('div', { class: 'locked', inert: true, 'aria-hidden': 'true' }, plan(d), premiumSays, rawAnswers(record)),
-          paywall),
-      ]
-      : [plan(d)]),
-    nextSteps(record, { locked, onPrint }),
+      ? [teaser(d), paywall]
+      : [plan(d), contentIdeas(d)]),
+    nextSteps(record, { onPrint }),
     competitorCta(record, onCompetitor),
     pager(saysTab, scoringTab),
   ];
@@ -498,7 +597,6 @@ export function buildReport(record, {
   const scoringPanel = [
     scored && scoreBreakdown(scored),
     websites(record),
-    !locked && rawAnswers(record),
     readingGuide(),
     pager(fixTab, { ...summaryTab, hint: 'Back to', label: 'Summary' }),
   ];
@@ -509,6 +607,7 @@ export function buildReport(record, {
   );
 
   const body = h('div', { class: 'report-body' },
+    status,
     notice(record),
     h('div', { class: 'tabs-bar' }, tabs.list),
     tabs.panels);

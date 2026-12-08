@@ -4,9 +4,13 @@
 //
 //   node scripts/dev-server.mjs [root] [port] [--mock] [--flaky]
 //
-// --mock answers scans with canned data (no OpenAI key, no cost). --flaky (with
-// --mock) makes two questions fail once, to watch the retries. Without --mock,
-// put OPENAI_API_KEY in a .env file (see .env.example).
+// --mock answers scans with canned data (no OpenAI key, no cost) and fakes the
+// Stripe payment (no Stripe key, no charge), and allows 50 scans a day instead
+// of 1. --flaky (with --mock) makes two questions fail once, to watch the
+// retries. Without --mock, put OPENAI_API_KEY (and STRIPE_SECRET_KEY, a test
+// key, for payments) in a .env file (see .env.example).
+// /js/runtime-config.js is generated from the same settings on every request,
+// as the Netlify build does once per deploy.
 // The headers in <root>/_headers (CSP and friends) are applied to static files,
 // as Netlify does, except Cache-Control: locally nothing is cached.
 // Not emulated here: Netlify's per-minute rate limiter. The daily limits run
@@ -17,6 +21,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { runtimeConfigSource } from './write-runtime-config.mjs';
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith('--')));
@@ -25,7 +30,11 @@ const root = resolve(rootArg || 'public');
 const port = Number(portArg || 5173);
 
 if (existsSync('.env')) process.loadEnvFile('.env');
-if (flags.has('--mock')) process.env.SCAN_MODE = 'mock';
+if (flags.has('--mock')) {
+  process.env.SCAN_MODE = 'mock';
+  process.env.PAYMENTS_MODE ??= 'mock';
+  process.env.PER_IP_DAILY_LIMIT ??= '50';
+}
 if (flags.has('--flaky')) process.env.SCAN_MOCK_FLAKY = '1';
 process.env.SCAN_STORE ??= 'memory';
 
@@ -111,6 +120,11 @@ createServer(async (req, res) => {
     return;
   }
 
+  if (pathname === '/js/runtime-config.js') {
+    res.writeHead(200, { 'Content-Type': types['.js'], 'Cache-Control': 'no-store' }).end(runtimeConfigSource());
+    return;
+  }
+
   let path = decodeURIComponent(pathname);
   if (path.endsWith('/')) path += 'index.html';
   const file = normalize(join(root, path));
@@ -126,6 +140,8 @@ createServer(async (req, res) => {
     res.writeHead(404, { ...security, 'Content-Type': 'text/html; charset=utf-8' }).end(notFound);
   }
 }).listen(port, () => {
-  const mode = process.env.SCAN_MODE === 'mock' ? (process.env.SCAN_MOCK_FLAKY === '1' ? 'mock scans, flaky' : 'mock scans') : process.env.OPENAI_API_KEY ? 'live scans' : 'scans off (no OPENAI_API_KEY)';
+  const scans = process.env.SCAN_MODE === 'mock' ? (process.env.SCAN_MOCK_FLAKY === '1' ? 'mock scans, flaky' : 'mock scans') : process.env.OPENAI_API_KEY ? 'live scans' : 'scans off (no OPENAI_API_KEY)';
+  const pay = process.env.STRIPE_SECRET_KEY ? 'Stripe payments' : process.env.PAYMENTS_MODE === 'mock' ? 'mock payments' : 'payments off';
+  const mode = `${scans}, ${pay}`;
   console.log(`Serving ${root} at http://localhost:${port}  [${[...functions.keys()].join(', ') || 'no functions'}; ${mode}]`);
 });

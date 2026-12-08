@@ -1,17 +1,25 @@
-// Feature flags and product constants. Flip `payments` to true to bring back
-// the paywall, credits and pricing UI (the code is kept in /js/features).
-// Note: the paywall is client-side only. Before taking real money, premium
-// content must be generated or released by the server after payment.
+// Product settings. Whether payments are on, and the price, come from the
+// site's environment variables through runtime-config.js (written at build
+// time), so the pages and the server always agree. The paywall itself is
+// enforced by the server: the paid half of a report never reaches the
+// browser until Stripe confirms the payment.
+
+import { RUNTIME } from './runtime-config.js';
 
 export const FLAGS = Object.freeze({
-  payments: false,
+  payments: Boolean(RUNTIME.payments),
 });
 
 export const PRICING = Object.freeze({
-  single: 4,
-  bundle: 10,
-  bundleCredits: 3,
+  single: Number(RUNTIME.price) || 4,
+  bundle: Number(RUNTIME.bundlePrice) || null, // null: no bundle offered
+  bundleSize: Number(RUNTIME.bundleSize) || 0,
+  freeScansPerDay: Number(RUNTIME.freeScansPerDay) || 1,
 });
+
+/** "$4" or "$4.50". */
+export const money = (p) => '$' + (Number.isInteger(p) ? String(p) : p.toFixed(2));
+export const priceLabel = () => money(PRICING.single);
 
 export const LIMITS = Object.freeze({
   savedReportsMax: 20,

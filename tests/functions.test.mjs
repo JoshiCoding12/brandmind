@@ -27,7 +27,15 @@ const CORE = {
   category_visibility: 'sometimes',
   brand_confusion: null,
 };
-const PREMIUM = { improvement_tips: [{ title: 'Get reviewed', detail: 'Ask clients.' }], brand_associations: ['design'] };
+const PREMIUM = { improvement_tips: [{ title: 'Get reviewed', detail: 'Ask clients.', impact: 'high', effort: 'quick' }], brand_associations: ['design'] };
+const DEEP = {
+  question_insights: [{ question: 1, verdict: 'strong', takeaway: 'AI knows you.' }],
+  // Rival Studio is named in the answers; Invented Co is not, so it must be dropped.
+  competitors: [{ name: 'Rival Studio', why: 'Named too.' }, { name: 'Invented Co', why: 'Made up.' }],
+  claims: [{ claim: 'You design websites.', question: 1 }],
+  content_ideas: [{ title: 'Our process', why: 'AI has no detail on it.' }],
+};
+const REPLIES = { improvement: PREMIUM, deep: DEEP };
 
 const modelReply = (text, { annotations = [], ...extra } = {}) => new Response(JSON.stringify({
   ...extra,
@@ -38,9 +46,9 @@ function fakeOpenAI(url, init) {
   const body = JSON.parse(init.body);
   calls.push(body);
   const format = body.text?.format;
-  if (format?.type === 'json_schema') return modelReply(JSON.stringify(format.name === 'improvement' ? PREMIUM : CORE));
+  if (format?.type === 'json_schema') return modelReply(JSON.stringify(REPLIES[format.name] ?? CORE));
   const index = PROMPTS.indexOf(body.input);
-  return modelReply(`Answer ${index}`, { annotations: body.tools ? [{ type: 'url_citation', url: 'https://acme.example/' }] : [] });
+  return modelReply(`Answer ${index}. Rival Studio comes up too.`, { annotations: body.tools ? [{ type: 'url_citation', url: 'https://acme.example/' }] : [] });
 }
 
 beforeEach(() => {
@@ -48,7 +56,7 @@ beforeEach(() => {
   resetMemoryStores();
   Object.assign(process.env, {
     OPENAI_API_KEY: 'sk-test', SCAN_STORE: 'memory', SCAN_MODE: '', SCAN_MOCK_FLAKY: '', SCAN_CACHE_HOURS: '',
-    PER_IP_DAILY_LIMIT: '5', DAILY_SCAN_LIMIT: '100',
+    PER_IP_DAILY_LIMIT: '5', DAILY_SCAN_LIMIT: '100', STRIPE_SECRET_KEY: '', PAYMENTS_MODE: '',
   });
   globalThis.fetch = async (url, init) => fakeOpenAI(url, init);
 });
@@ -96,7 +104,8 @@ test('a full scan: eight answers stream back, then the analysis builds the repor
   const analyzed = await analyzeHandler(post('/api/scan/analyze', { token: final.token }));
   assert.equal(analyzed.status, 200);
   const { data } = await analyzed.json();
-  assert.equal(calls.length, 2, 'core and improvement analysis run once each');
+  assert.equal(calls.length, 3, 'the core, improvement and deep analyses run once each');
+  assert.deepEqual(calls.map((c) => c.text.format.name).sort(), ['core', 'deep', 'improvement']);
   assert.ok(calls.every((c) => c.text.format.type === 'json_schema' && c.text.format.strict === true));
   // basic 16 + sometimes 12 + 60% positive 12 + one cited site 3 + high 20
   assert.equal(data.visibility_score, 63);
@@ -104,7 +113,10 @@ test('a full scan: eight answers stream back, then the analysis builds the repor
   assert.deepEqual(data.sentiment, { positive: 60, neutral: 30, negative: 10 });
   assert.equal(data.raw_responses.length, 8);
   assert.deepEqual(data.associated_websites, ['https://acme.example/']);
-  assert.equal(data.improvement_tips[0].title, 'Get reviewed');
+  assert.deepEqual(data.improvement_tips[0], { title: 'Get reviewed', detail: 'Ask clients.', impact: 'high', effort: 'quick' });
+  assert.deepEqual(data.competitors.map((c) => c.name), ['Rival Studio'], 'a competitor missing from the answers is dropped');
+  assert.equal(data.question_insights[0].verdict, 'strong');
+  assert.equal(data.locked, undefined, 'with payments off, the whole report is sent');
   assert.ok(!Number.isNaN(Date.parse(data.generated_at)));
   assert.equal(data.mock, undefined);
 });
@@ -202,11 +214,13 @@ test('a finished report is shared for a day: no OpenAI calls and no free scan us
 });
 
 test('a partial report is never shared', async () => {
-  globalThis.fetch = async (url, init) => (formatName(init) === 'improvement' ? new Response('', { status: 400 }) : fakeOpenAI(url, init));
-  const { data } = await fullScan();
-  assert.equal(data.visibility_score, 63, 'the report still works without the improvement section');
-  assert.equal(data.improvement_tips, undefined);
-  assert.equal(await readCachedReport('Acme Studio', 'Web design'), null);
+  for (const missing of ['improvement', 'deep']) {
+    resetMemoryStores();
+    globalThis.fetch = async (url, init) => (formatName(init) === missing ? new Response('', { status: 400 }) : fakeOpenAI(url, init));
+    const { data } = await fullScan();
+    assert.equal(data.visibility_score, 63, `the report still works without the ${missing} analysis`);
+    assert.equal(await readCachedReport('Acme Studio', 'Web design'), null);
+  }
 });
 
 test('cached reports expire, mock reports are never stored, and SCAN_CACHE_HOURS=0 turns it off', async () => {

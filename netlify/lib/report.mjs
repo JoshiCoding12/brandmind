@@ -6,6 +6,7 @@
 // signals with the shared rubric in public/js/shared/score.js.
 
 import { CONSISTENCY_LEVELS, KNOWLEDGE_LEVELS, withScore } from '../../public/js/shared/score.js';
+import { EFFORT_LEVELS, IMPACT_LEVELS, VERDICTS } from './schemas.mjs';
 
 const text = (value, max = 700) => {
   if (value == null) return null;
@@ -71,12 +72,23 @@ export function shapeCore(raw) {
 }
 
 const list = (value, max) => (Array.isArray(value) ? value.slice(0, max) : []);
+const oneOf = (value, allowed) => (allowed.includes(level(value)) ? level(value) : null);
+const questionNumber = (value) => {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 && n <= 8 ? n : null;
+};
+const squash = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ' ').trim();
 
 export function shapePremium(raw) {
   if (!raw || typeof raw !== 'object') return {};
   return {
-    improvement_tips: list(raw.improvement_tips, 3)
-      .map((t) => ({ title: text(t?.title, 120), detail: text(t?.detail, 400) }))
+    improvement_tips: list(raw.improvement_tips, 5)
+      .map((t) => ({
+        title: text(t?.title, 120),
+        detail: text(t?.detail, 400),
+        impact: oneOf(t?.impact, IMPACT_LEVELS),
+        effort: oneOf(t?.effort, EFFORT_LEVELS),
+      }))
       .filter((t) => t.title),
     ai_visibility_steps: list(raw.ai_visibility_steps, 6)
       .map((s) => ({ step: text(s?.step, 120), why: text(s?.why, 400) }))
@@ -94,9 +106,45 @@ export function shapePremium(raw) {
   };
 }
 
+/**
+ * The deep dive. Competitors are kept only if their name really appears in
+ * the answers and isn't the brand itself, so a model that invents a rival
+ * can't put one in the report.
+ */
+export function shapeDeep(raw, { brand = '', answers = [] } = {}) {
+  if (!raw || typeof raw !== 'object') return {};
+  const corpus = squash(answers.filter(Boolean).join(' '));
+  const self = squash(brand);
+  const seenQuestions = new Set();
+  const seenNames = new Set();
+  return {
+    question_insights: list(raw.question_insights, 12)
+      .map((q) => ({ question: questionNumber(q?.question), verdict: oneOf(q?.verdict, VERDICTS), takeaway: text(q?.takeaway, 300) }))
+      .filter((q) => q.question && q.verdict && q.takeaway && !seenQuestions.has(q.question) && seenQuestions.add(q.question))
+      .sort((a, b) => a.question - b.question),
+    competitors: list(raw.competitors, 8)
+      .map((c) => ({ name: text(c?.name, 80), why: text(c?.why, 300) }))
+      .filter((c) => {
+        if (!c.name) return false;
+        const key = squash(c.name);
+        if (!key || key === self || seenNames.has(key) || !corpus.includes(key)) return false;
+        seenNames.add(key);
+        return true;
+      })
+      .slice(0, 5),
+    claims: list(raw.claims, 6)
+      .map((c) => ({ claim: text(c?.claim, 240), question: questionNumber(c?.question) }))
+      .filter((c) => c.claim),
+    content_ideas: list(raw.content_ideas, 4)
+      .map((c) => ({ title: text(c?.title, 120), why: text(c?.why, 300) }))
+      .filter((c) => c.title),
+  };
+}
+
 /** The finished report: sanitized fields, the answers, cited sites, and the rubric score. */
-export function buildReportData({ core, premium, answers, urls, mock = false, now = new Date() }) {
+export function buildReportData({ core, premium, deep = {}, answers, urls, mock = false, now = new Date() }) {
   return withScore({
+    ...deep,
     ...premium,
     ...core,
     raw_responses: answers.map((a) => a ?? 'No answer: this question failed during the scan.'),
