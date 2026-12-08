@@ -44,7 +44,7 @@ export const SAMPLE_REPORT = Object.freeze({
       { step: 'Make your website the source of truth', why: 'AI repeats facts it can find stated plainly; a structured About page and clear product pages give it something accurate to quote.' },
       { step: 'Keep your name identical everywhere', why: 'Consistent naming across Google, Instagram, Yelp and directories helps AI connect every mention to the same business.' },
       { step: 'Earn mentions from local press and coffee blogs', why: 'Independent articles carry more weight with AI than your own site when it decides who to recommend.' },
-      { step: 'Add structured data to your online shop', why: 'Product and organization markup tells AI that you sell and ship beans, not just serve coffee in a café.' },
+      { step: 'Ask your web developer to label your online shop', why: 'A few hidden labels on your shop pages tell AI that you sell and ship beans, not just serve coffee in a café.' },
     ],
     brand_associations: ['Light roasts', 'Single origin', 'Portland', 'Neighborhood café', 'Friendly staff'],
     tone_profile: 'Warm and unpretentious',

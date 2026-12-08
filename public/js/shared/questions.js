@@ -46,7 +46,7 @@ export const QUESTIONS = [
   },
 ];
 
-export const KIND_LABEL = { search: 'Web search', model: 'Model knowledge' };
+export const KIND_LABEL = { search: 'Web search', model: 'AI memory' };
 
 export function buildQuestions(brand, industry) {
   const ind = industry || 'general business';

@@ -140,7 +140,7 @@ function readingGuide() {
       term('Competitor confusion', 'Whether AI mixes you up with a business that has a similar name.'),
       term('Question verdicts', 'Strong: the answer knows you and says specific, useful things. Partial: vague, generic or partly wrong. Missing: the answer does not know you.'),
       term('Impact and effort', 'Each fix is rated for how much it should change what AI says about you, and how long it takes: a quick win, a few days, or a bigger project.'),
-      term('Web search and model knowledge', 'Four questions let AI search the live web; four test only what the model already knows. Question by question shows each answer word for word.'))));
+      term('Web search and AI memory', 'Four questions let AI search the live web; four test only what AI already remembers, without searching. Question by question shows each answer word for word.'))));
 }
 
 function nextSteps(record, { onPrint }) {
@@ -222,7 +222,7 @@ function whatAISays(d, { locked }) {
 
 function perception(d) {
   const vis = visibilityStatus(d.category_visibility);
-  return section({ id: 'perception', title: 'Sentiment and discoverability', nav: 'Sentiment' },
+  return section({ id: 'perception', title: 'Tone and visibility', nav: 'Tone' },
     h('div', { class: 'grid-2' },
       h('article', { class: 'card card-pad metric-card' },
         h('h3', { class: 'h3' }, 'AI sentiment'),
@@ -371,7 +371,7 @@ function questionByQuestion(record) {
   insights.forEach((q) => { if (q.verdict in tally) tally[q.verdict] += 1; });
 
   return section({ id: 'questions', title: 'Question by question', nav: 'Questions', premium: true,
-    intro: 'All eight questions, what each answer means for you, and the answer word for word. Four used live web search; four test what the model already knows.' },
+    intro: 'All eight questions, what each answer means for you, and the answer word for word. Four used live web search; four test what AI already remembers, without searching.' },
   insights.size > 0 && h('ul', { class: 'verdict-tally', role: 'list', 'aria-label': 'Verdicts across the eight answers' },
     Object.entries(tally).map(([key, n]) => h('li', null, statusLabel(`${n} ${VERDICT[key][0].toLowerCase()}`, VERDICT[key][1])))),
   h('ol', { class: 'qa-list', role: 'list' }, questions.map((q, i) => {

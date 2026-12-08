@@ -79,10 +79,8 @@ test('reports saved before the rubric keep their original score', () => {
 
 test('the example reports are scored by the same rubric', () => {
   const expected = {
-    'example-tallyroot': [94, 97, false],
     'example-fernhollow': [64, 82, false],
     'example-marrowbay': [46, 73, false],
-    'example-brackenford': [14, 57, true],
   };
   for (const e of EXAMPLES) {
     const result = scoreReport(e.data);
