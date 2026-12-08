@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Icon template</title>
+<!-- Rendered to PNG by scripts/render-assets.mjs.
+     ?size=N draws the mark at N x N px in the top-left corner. (Headless browsers
+     enforce a minimum window width, so sizing from the viewport is unreliable.)
+     ?square drops the rounded corners: iOS rounds apple-touch-icon itself and
+     fills any transparent pixels with black. -->
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<svg id="mark" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect id="bg" width="24" height="24" rx="5" fill="#0E0F11"/><circle cx="12" cy="12" r="5.25" fill="none" stroke="#F7F6F2" stroke-width="2"/><circle cx="14.7" cy="9.3" r="2.1" fill="#6F86FF"/></svg>
+<script>
+  const params = new URLSearchParams(location.search);
+  const size = Number(params.get('size')) || 32;
+  const mark = document.getElementById('mark');
+  mark.setAttribute('width', size);
+  mark.setAttribute('height', size);
+  if (params.has('square')) document.getElementById('bg').setAttribute('rx', '0');
+</script>
+</body>
+</html>

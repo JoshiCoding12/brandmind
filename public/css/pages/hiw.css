@@ -1,0 +1,172 @@
+/* ==========================================================================
+   How it works
+   ========================================================================== */
+
+.h-soft { color: var(--ink-3); }
+
+/* ---- Intro ------------------------------------------------------------------ */
+.hiw-hero { padding-block: var(--s-8) var(--s-7); border-bottom: 1px solid var(--line); }
+.hiw-hero .display { margin-top: var(--s-5); max-width: 16ch; }
+.hiw-hero .lede { margin-top: var(--s-5); max-width: 40rem; }
+
+.hiw-index { margin-top: var(--s-8); }
+.hiw-index ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
+.hiw-index a {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line-2);
+  font-size: var(--fs-14);
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: border-color var(--dur-2) var(--ease), color var(--dur-2) var(--ease);
+}
+.hiw-index a .mono { font-size: var(--fs-13); font-weight: 400; color: var(--accent-ink); }
+.hiw-index a:hover { border-color: var(--ink); color: var(--ink); }
+
+/* ---- Steps ------------------------------------------------------------------ */
+.hiw-steps { margin: 0; padding: 0; list-style: none; }
+.hiw-step { padding-block: var(--s-9); border-bottom: 1px solid var(--line); scroll-margin-top: var(--header-h); }
+.hiw-step__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--s-8);
+  align-items: center;
+}
+.hiw-step:nth-child(even) .hiw-step__copy { order: 2; }
+
+.hiw-step__num { display: flex; align-items: center; gap: var(--s-3); font-size: var(--fs-14); font-weight: 500; color: var(--ink-2); }
+.hiw-step__num .mono {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  font-size: var(--fs-13);
+  color: var(--accent-ink);
+}
+.hiw-step .h2 { margin-top: var(--s-5); max-width: 18ch; }
+.hiw-step .lede { margin-top: var(--s-4); max-width: 34rem; }
+.hiw-step .link-arrow { margin-top: var(--s-5); }
+.hiw-step__badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s-5); }
+.hiw-step__aside { margin-top: var(--s-4); max-width: 34rem; font-size: var(--fs-14); color: var(--ink-3); }
+
+/* A quiet "stage" behind each illustration, like a figure in a report. */
+.hiw-stage {
+  padding: var(--s-6);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+}
+.hiw-stage.reveal { transition-delay: 80ms; }
+
+/* ---- Step 1: the form -------------------------------------------------------- */
+.mock-form { display: grid; gap: var(--s-4); padding: var(--s-5); box-shadow: var(--shadow-1); }
+.mock-form__fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.mock-field { display: grid; gap: 6px; }
+.mock-field__label { font-size: var(--fs-14); font-weight: 500; color: var(--ink); }
+.mock-field__hint { font-weight: 400; color: var(--ink-3); }
+.mock-field__input {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.mock-field__input.is-focused { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.mock-caret { width: 1.5px; height: 18px; margin-left: 1px; background: var(--accent); animation: caret 1s steps(1) 4; }
+@keyframes caret { 50% { opacity: 0; } }
+.mock-form__btn { width: 100%; pointer-events: none; }
+
+/* ---- Step 2: question list ------------------------------------------------------ */
+.hiw-qlist { display: grid; gap: 6px; min-height: 424px; margin: 0; padding: 0; list-style: none; }
+.hiw-q {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 10px var(--s-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+}
+.hiw-q__num { font-size: var(--fs-12); color: var(--ink-3); }
+.hiw-q__label { font-size: var(--fs-14); color: var(--ink); }
+.js .hiw-q { opacity: 0; transform: translateY(6px); transition: opacity var(--dur-3) var(--ease), transform var(--dur-3) var(--ease); transition-delay: calc(var(--i, 0) * 70ms); }
+.js .is-visible .hiw-q, .js .hiw-qlist.is-visible .hiw-q { opacity: 1; transform: none; }
+
+/* ---- Step 3: responses --------------------------------------------------------- */
+.responses { display: grid; gap: var(--s-3); }
+.response {
+  margin: 0;
+  padding: var(--s-4) var(--s-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--tier);
+  border-radius: var(--r-1);
+}
+.response figcaption { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-13); font-weight: 500; color: var(--tier); }
+.response blockquote { margin: var(--s-2) 0 0; }
+.response blockquote p { font-size: var(--fs-15); color: var(--ink); }
+
+/* ---- Step 4: score card -------------------------------------------------------- */
+.score-card { display: grid; gap: var(--s-5); min-height: 360px; padding: var(--s-5); box-shadow: var(--shadow-1); }
+.score-card__top { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; }
+.score-card__label { font-size: var(--fs-13); color: var(--ink-3); margin-bottom: var(--s-2); }
+.score-card__grade { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-14); color: var(--ink-2); }
+.score-card__section { padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.score-card .legend { font-size: var(--fs-13); }
+.score-card .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---- Step 5: report assembly --------------------------------------------------- */
+.assembly { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.assembly__card { padding: var(--s-4) var(--s-5); }
+.assembly__card p { font-size: var(--fs-15); color: var(--ink-2); }
+.assembly__card strong { color: var(--ink); font-weight: 600; }
+.assembly__card--tip { grid-column: 1 / -1; border-color: var(--accent-line); background: var(--accent-soft); }
+.assembly__label { margin-bottom: var(--s-2); font-size: var(--fs-13) !important; font-weight: 500; color: var(--ink-3) !important; }
+.assembly__card--tip .assembly__label { color: var(--accent-ink) !important; }
+.assembly__flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--s-2);
+  padding: 3px 8px;
+  border-radius: var(--r-1);
+  background: var(--tier-soft);
+  color: var(--tier) !important;
+  font-size: var(--fs-13) !important;
+  font-weight: 500;
+}
+.assembly__flag svg { width: 14px; height: 14px; }
+
+/* ---- Responsive ------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .hiw-step__grid { grid-template-columns: 1fr; gap: var(--s-6); }
+  .hiw-step:nth-child(even) .hiw-step__copy { order: 0; }
+  .hiw-step .h2 { max-width: 22ch; }
+  .hiw-stage { max-width: 640px; }
+}
+@media (max-width: 860px) {
+  .hiw-index { display: none; }
+}
+@media (max-width: 600px) {
+  .hiw-hero { padding-block: var(--s-6); }
+  .hiw-step { padding-block: var(--s-7); }
+  .hiw-stage { padding: var(--s-3); }
+  .mock-form__fields { grid-template-columns: 1fr; }
+  .hiw-qlist { min-height: 0; }
+  .hiw-q { grid-template-columns: 20px minmax(0, 1fr); row-gap: 6px; }
+  .hiw-q .badge { grid-column: 2; justify-self: start; }
+  .assembly { grid-template-columns: 1fr; }
+  .response { padding: var(--s-4); }
+}

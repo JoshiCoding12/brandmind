@@ -1,0 +1,52 @@
+/* ==========================================================================
+   Print / "Save as PDF" layout for reports.
+   The browser's print engine produces a real vector PDF with selectable text,
+   without shipping a PDF library to every visitor.
+   ========================================================================== */
+
+@page { size: A4; margin: 16mm 14mm 18mm; }
+
+html, body { background: #fff !important; }
+body {
+  font-size: 10.5pt;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.site-header, .site-footer, .skip-link, .report-toc, .report-actions,
+.breadcrumb, .competitor, .toast, .sample-note a, .teaser__more { display: none !important; }
+
+.report-page { padding: 0; }
+.container { max-width: none; padding: 0; }
+.report-layout { display: block; }
+.report-body > * + * { margin-top: 12pt; }
+
+.report-head { margin-bottom: 16pt; padding-bottom: 12pt; }
+.report-head__row { margin-top: 0; }
+.report-head .h1 { font-size: 26pt; }
+
+.card, .summary, .callout, .tip, .quote-card, .checklist li, .disclosure,
+.site-list__item, .metric-card, .name-row, .audience, .fact { break-inside: avoid; }
+.card, .unlock { box-shadow: none !important; }
+
+.summary { grid-template-columns: 5fr 6fr; }
+.summary__score { border-right: 1px solid var(--line); border-bottom: 0; }
+.score-big__num { font-size: 52pt; }
+.summary__headline { font-size: 13pt; }
+
+.r-section { margin-top: 18pt !important; padding-top: 12pt; break-inside: auto; }
+.r-section__head { break-after: avoid; margin-bottom: 10pt; }
+.r-section__title { font-size: 15pt; }
+.pull-quote blockquote p { font-size: 14pt; }
+.quote-card { padding: 14pt; }
+.quote-card blockquote p { font-size: 12pt; }
+.analysis-text p { font-size: 11.5pt; }
+
+.grid-2, .tips { grid-template-columns: repeat(2, 1fr); }
+.tips { grid-template-columns: repeat(3, 1fr); }
+.site-list { grid-template-columns: repeat(2, 1fr); }
+
+.raw > summary { min-height: 0; padding: 6pt 0; }
+.disclosure__chevron { display: none; }
+
+a { color: inherit !important; text-decoration: none !important; }

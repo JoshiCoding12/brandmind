@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Report | BrandMind</title>
+  <meta name="description" content="A BrandMind AI perception report: visibility score, sentiment, competitor confusion, cited websites and a prioritized improvement plan.">
+  <link rel="canonical" href="__SITE_URL__/report.html?sample=1">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="BrandMind">
+  <meta property="og:title" content="Sample AI perception report | BrandMind">
+  <meta property="og:description" content="See a full BrandMind report: what AI says about a brand, how it scores, and what to fix first.">
+  <meta property="og:url" content="__SITE_URL__/report.html?sample=1">
+  <meta property="og:image" content="__SITE_URL__/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#F7F6F2">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/pages/report.css">
+  <link rel="stylesheet" href="/css/print.css" media="print">
+  <script>document.documentElement.classList.add('js')</script>
+  <script type="module" src="/js/pages/report.js"></script>
+</head>
+<body class="page-report">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="/" aria-label="BrandMind home">
+        <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#0E0F11"/><circle cx="12" cy="12" r="5.25" fill="none" stroke="#F7F6F2" stroke-width="2"/><circle cx="14.7" cy="9.3" r="2.1" fill="#6F86FF"/></svg>
+        <span>BrandMind</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="/how-it-works.html">How it works</a>
+        <a href="/report.html?sample=1" data-nav="sample">Sample report</a>
+        <a href="/reports.html" data-nav="saved">Saved reports</a>
+      </nav>
+      <div class="site-header__actions">
+        <a class="btn btn-primary btn-sm btn-header-cta" href="/#scan">Try a free scan</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu"><i data-icon="menu"></i></button>
+      </div>
+    </div>
+    <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile" hidden>
+      <div class="container">
+        <a href="/how-it-works.html">How it works <i data-icon="chevronRight"></i></a>
+        <a href="/report.html?sample=1">Sample report <i data-icon="chevronRight"></i></a>
+        <a href="/reports.html">Saved reports <i data-icon="chevronRight"></i></a>
+        <a class="btn btn-primary btn-lg" href="/#scan">Try a free scan</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main" class="report-page">
+    <div class="container" id="report-root" aria-busy="true">
+      <div class="report-loading" aria-hidden="true">
+        <div class="skeleton sk-crumb"></div>
+        <div class="skeleton sk-h1"></div>
+        <div class="skeleton sk-meta"></div>
+        <div class="skeleton sk-card"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer site-footer--compact">
+    <div class="container">
+      <div class="site-footer__base">
+        <span>© <span data-year>2026</span> BrandMind</span>
+        <span>Reports are stored in your browser only.</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Open Graph image template (1200 x 630)</title>
+<!-- Rendered to public/assets/og.png by scripts/render-assets.mjs.
+     This is what LinkedIn, Slack and X show when the site link is shared. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap">
+<style>
+  :root {
+    --paper: #F7F6F2; --surface: #FFFFFF; --surface-2: #F1EFE9;
+    --ink: #0E0F11; --ink-2: #3B3E45; --ink-3: #5F636C; --line: #E3E0D8;
+    --accent: #2B4BEE; --accent-ink: #1C33B5; --accent-soft: #EAEEFE;
+    --good: #4D7C0F; --good-soft: #EEF4E1; --track: #E8E5DD;
+    --pos: #15803D; --neu: #A4A8AF; --neg: #B91C1C;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    width: 1200px; height: 630px; overflow: hidden;
+    background: var(--paper);
+    font-family: Geist, system-ui, sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: "Geist Mono", ui-monospace, monospace; }
+  .frame { position: relative; display: grid; grid-template-columns: 1fr 470px; gap: 56px; height: 100%; padding: 64px 72px; }
+
+  .brand { display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+  .brand svg { width: 36px; height: 36px; }
+  h1 { margin: 56px 0 0; font-size: 58px; line-height: 1.04; letter-spacing: -0.04em; font-weight: 600; }
+  .sub { margin: 24px 0 0; font-size: 22px; line-height: 1.4; color: var(--ink-3); max-width: 32ch; }
+  .chips { position: absolute; left: 72px; bottom: 64px; display: flex; gap: 10px; }
+  .chip { padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font-size: 17px; color: var(--ink-2); }
+  .chip b { color: var(--accent-ink); font-weight: 500; }
+
+  /* Report card */
+  .sheet { position: relative; align-self: center; }
+  .sheet::before { content: ""; position: absolute; inset: 22px -16px -16px 22px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; }
+  .card { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 1px 2px rgba(14,15,17,.04), 0 12px 32px -12px rgba(14,15,17,.16); }
+  .card > * + * { border-top: 1px solid var(--line); }
+  .row { padding: 20px 24px; }
+  .head { display: flex; justify-content: space-between; align-items: center; }
+  .head strong { font-size: 19px; letter-spacing: -0.015em; }
+  .head span { font-size: 14px; color: var(--ink-3); }
+  .badge { padding: 4px 8px; border-radius: 4px; font-size: 14px; font-weight: 500; background: var(--good-soft); color: var(--good); }
+  .label { font-size: 14px; color: var(--ink-3); margin-bottom: 8px; }
+  .score { display: flex; align-items: baseline; gap: 6px; }
+  .score .n { font-size: 76px; font-weight: 500; letter-spacing: -0.05em; line-height: 1; }
+  .score .of { font-size: 20px; color: var(--ink-3); }
+  .scale { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-top: 18px; }
+  .seg { height: 8px; border-radius: 2px; background: var(--track); overflow: hidden; }
+  .seg.f { background: var(--good); }
+  .seg.p { background: linear-gradient(to right, var(--good) 20%, var(--track) 20%); }
+  .marker { position: absolute; top: -4px; left: 64%; width: 2px; height: 16px; background: var(--ink); }
+  .pot { position: absolute; top: -4px; left: 83%; height: 16px; border-left: 2px dashed var(--accent); }
+  .bar { display: flex; gap: 2px; height: 8px; }
+  .bar span { border-radius: 2px; }
+  .legend { display: flex; gap: 16px; margin-top: 10px; font-size: 14px; color: var(--ink-2); }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+  .fix { display: flex; gap: 14px; align-items: baseline; }
+  .fix .num { font-size: 14px; color: var(--accent-ink); }
+  .fix p { margin: 0; font-size: 16px; font-weight: 500; }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <div>
+      <div class="brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#0E0F11"/><circle cx="12" cy="12" r="5.25" fill="none" stroke="#F7F6F2" stroke-width="2"/><circle cx="14.7" cy="9.3" r="2.1" fill="#6F86FF"/></svg>
+        BrandMind
+      </div>
+      <h1>Know what AI tells people about your brand.</h1>
+      <p class="sub">A free scan: visibility score, sentiment, competitor confusion and what to fix first.</p>
+      <div class="chips">
+        <span class="chip"><b class="mono">8</b> questions</span>
+        <span class="chip"><b class="mono">4</b> with live web search</span>
+        <span class="chip">Plain-English report</span>
+      </div>
+    </div>
+
+    <div class="sheet">
+      <div class="card">
+        <div class="row head"><div><strong>Fernhollow Coffee Roasters</strong><br><span>Sample report · Specialty coffee</span></div><span class="badge">Good</span></div>
+        <div class="row">
+          <div class="label">AI visibility score</div>
+          <div class="score"><span class="n mono">64</span><span class="of mono">/100</span></div>
+          <div class="scale">
+            <span class="seg f"></span><span class="seg f"></span><span class="seg f"></span><span class="seg p"></span><span class="seg"></span>
+            <span class="pot"></span><span class="marker"></span>
+          </div>
+        </div>
+        <div class="row">
+          <div class="label">Sentiment</div>
+          <div class="bar"><span style="flex-basis:58%;background:var(--pos)"></span><span style="flex-basis:34%;background:var(--neu)"></span><span style="flex-basis:8%;background:var(--neg)"></span></div>
+          <div class="legend"><span><i style="background:var(--pos)"></i>Positive 58%</span><span><i style="background:var(--neu)"></i>Neutral 34%</span><span><i style="background:var(--neg)"></i>Negative 8%</span></div>
+        </div>
+        <div class="row fix"><span class="num mono">01</span><p>Publish an About page AI can quote</p></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How BrandMind works: an AI brand scan, step by step</title>
+  <meta name="description" content="Follow one brand through a BrandMind scan: eight questions, four with live web search, a structured analysis pass, and a plain-English report with a score and a fix list.">
+  <link rel="canonical" href="__SITE_URL__/how-it-works.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="BrandMind">
+  <meta property="og:title" content="How BrandMind works">
+  <meta property="og:description" content="Eight questions, four with live web search, one analysis pass and a plain-English report. See every step of a scan.">
+  <meta property="og:url" content="__SITE_URL__/how-it-works.html">
+  <meta property="og:image" content="__SITE_URL__/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#F7F6F2">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/pages/hiw.css">
+  <script>document.documentElement.classList.add('js')</script>
+  <script type="module" src="/js/pages/hiw.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="/" aria-label="BrandMind home">
+        <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#0E0F11"/><circle cx="12" cy="12" r="5.25" fill="none" stroke="#F7F6F2" stroke-width="2"/><circle cx="14.7" cy="9.3" r="2.1" fill="#6F86FF"/></svg>
+        <span>BrandMind</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="/how-it-works.html" aria-current="page">How it works</a>
+        <a href="/report.html?sample=1">Sample report</a>
+        <a href="/reports.html">Saved reports</a>
+      </nav>
+      <div class="site-header__actions">
+        <a class="btn btn-primary btn-sm btn-header-cta" href="/#scan">Try a free scan</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu"><i data-icon="menu"></i></button>
+      </div>
+    </div>
+    <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile" hidden>
+      <div class="container">
+        <a href="/how-it-works.html" aria-current="page">How it works <i data-icon="chevronRight"></i></a>
+        <a href="/report.html?sample=1">Sample report <i data-icon="chevronRight"></i></a>
+        <a href="/reports.html">Saved reports <i data-icon="chevronRight"></i></a>
+        <a class="btn btn-primary btn-lg" href="/#scan">Try a free scan</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main" class="hiw">
+    <!-- ============================ INTRO ============================ -->
+    <section class="hiw-hero" aria-labelledby="hiw-title">
+      <div class="container">
+        <p class="eyebrow"><span class="eyebrow__mark" aria-hidden="true"></span>How BrandMind works</p>
+        <h1 class="display" id="hiw-title">Your brand. <span class="h-soft">Through AI's eyes.</span></h1>
+        <p class="lede">Follow “Acme Studio”, a design agency, through a complete BrandMind scan. Everything below is what happens when you enter your brand.</p>
+
+        <nav class="hiw-index" aria-label="Steps">
+          <ol role="list">
+            <li><a href="#step-1"><span class="mono">01</span>You type your brand</a></li>
+            <li><a href="#step-2"><span class="mono">02</span>Eight questions are written</a></li>
+            <li><a href="#step-3"><span class="mono">03</span>AI answers them</a></li>
+            <li><a href="#step-4"><span class="mono">04</span>The answers are analyzed</a></li>
+            <li><a href="#step-5"><span class="mono">05</span>You get the report</a></li>
+          </ol>
+        </nav>
+      </div>
+    </section>
+
+    <ol class="hiw-steps" role="list">
+      <!-- ============================ STEP 1 ============================ -->
+      <li class="hiw-step" id="step-1" aria-labelledby="step-1-title">
+        <div class="container hiw-step__grid">
+          <div class="hiw-step__copy reveal">
+            <p class="hiw-step__num"><span class="mono">01</span>You type your brand</p>
+            <h2 class="h2" id="step-1-title">Just a name. <span class="h-soft">That's all we need.</span></h2>
+            <p class="lede">No account, no credit card, no setup. Type your brand name and industry — BrandMind handles everything from here.</p>
+          </div>
+          <div class="hiw-stage reveal" id="stage-input">
+            <div class="mock-form card" role="img" aria-label="The scan form, filled in with the brand Acme Studio and the industry Design agency">
+              <div class="mock-form__fields" aria-hidden="true">
+                <div class="mock-field">
+                  <span class="mock-field__label">Brand name</span>
+                  <span class="mock-field__input is-focused"><span id="type-target">Acme Studio</span><span class="mock-caret"></span></span>
+                </div>
+                <div class="mock-field">
+                  <span class="mock-field__label">Industry <span class="mock-field__hint">(optional)</span></span>
+                  <span class="mock-field__input">Design agency</span>
+                </div>
+              </div>
+              <span class="btn btn-primary btn-lg mock-form__btn" aria-hidden="true"><i data-icon="search"></i>Run free scan</span>
+            </div>
+          </div>
+        </div>
+      </li>
+
+      <!-- ============================ STEP 2 ============================ -->
+      <li class="hiw-step" id="step-2" aria-labelledby="step-2-title">
+        <div class="container hiw-step__grid">
+          <div class="hiw-step__copy reveal">
+            <p class="hiw-step__num"><span class="mono">02</span>Eight questions are written</p>
+            <h2 class="h2" id="step-2-title">BrandMind builds 8 targeted questions <span class="h-soft">about your brand.</span></h2>
+            <p class="lede">Not just “what is Acme Studio?” — we ask from 8 different angles. Reputation, sentiment, recommendations, confusion risks, audience fit. All firing at the same time.</p>
+          </div>
+          <div class="hiw-stage reveal">
+            <ol class="hiw-qlist" id="hiw-qlist" role="list" aria-label="The eight questions asked about Acme Studio"></ol>
+          </div>
+        </div>
+      </li>
+
+      <!-- ============================ STEP 3 ============================ -->
+      <li class="hiw-step" id="step-3" aria-labelledby="step-3-title">
+        <div class="container hiw-step__grid">
+          <div class="hiw-step__copy reveal">
+            <p class="hiw-step__num"><span class="mono">03</span>AI answers them</p>
+            <h2 class="h2" id="step-3-title">Four questions search the live web. <span class="h-soft">Four test what AI already believes.</span></h2>
+            <p class="lede">This is what AI actually says about Acme Studio — unfiltered. Good, neutral, and the things worth knowing about.</p>
+            <p class="hiw-step__badges"><span class="badge badge--accent">4 × Web search</span><span class="badge">4 × Model knowledge</span></p>
+            <p class="hiw-step__aside">Live search catches what the internet says today. Model knowledge shows what AI assistants repeat without looking anything up, which is often older and harder to change.</p>
+          </div>
+          <div class="hiw-stage reveal">
+            <div class="responses">
+              <figure class="response" data-tier="excellent">
+                <figcaption><span class="dot"></span>AI response · Positive</figcaption>
+                <blockquote><p>“Acme Studio is well-regarded for strategic brand identity. I would recommend them for startups seeking a premium, story-led visual identity.”</p></blockquote>
+              </figure>
+              <figure class="response" data-tier="unknown">
+                <figcaption><span class="dot"></span>AI response · Neutral</figcaption>
+                <blockquote><p>“Acme Studio is known primarily within creative industry circles — they have limited mainstream AI visibility compared to larger agencies.”</p></blockquote>
+              </figure>
+              <figure class="response" data-tier="fair">
+                <figcaption><span class="dot"></span>AI response · Watch out</figcaption>
+                <blockquote><p>“There may be confusion with ‘Acme Design Co.’ — AI occasionally conflates the two when discussing portfolio work and client results.”</p></blockquote>
+              </figure>
+            </div>
+          </div>
+        </div>
+      </li>
+
+      <!-- ============================ STEP 4 ============================ -->
+      <li class="hiw-step" id="step-4" aria-labelledby="step-4-title">
+        <div class="container hiw-step__grid">
+          <div class="hiw-step__copy reveal">
+            <p class="hiw-step__num"><span class="mono">04</span>The answers are analyzed</p>
+            <h2 class="h2" id="step-4-title">All 8 responses get <span class="h-soft">analyzed and scored.</span></h2>
+            <p class="lede">A second AI pass reads through everything and distills it into a visibility score, sentiment breakdown, and brand associations — in plain English.</p>
+          </div>
+          <div class="hiw-stage reveal" id="stage-score">
+            <div class="score-card card" id="score-card">
+              <!-- Filled by hiw.js; the min-height keeps the page from jumping. -->
+            </div>
+          </div>
+        </div>
+      </li>
+
+      <!-- ============================ STEP 5 ============================ -->
+      <li class="hiw-step" id="step-5" aria-labelledby="step-5-title">
+        <div class="container hiw-step__grid">
+          <div class="hiw-step__copy reveal">
+            <p class="hiw-step__num"><span class="mono">05</span>You get the report</p>
+            <h2 class="h2" id="step-5-title">Not just numbers. <span class="h-soft">What they mean for your business.</span></h2>
+            <p class="lede">BrandMind tells you what each section means in plain English — and exactly what to do about it. No data science degree required.</p>
+            <a class="link-arrow" href="/report.html?sample=1">Open a full sample report <i data-icon="arrowRight"></i></a>
+          </div>
+          <div class="hiw-stage reveal">
+            <div class="assembly">
+              <div class="assembly__card card">
+                <p class="assembly__label">What this score means</p>
+                <p>When someone asks ChatGPT to recommend a design agency, <strong>Acme Studio has a good chance of coming up.</strong> That's valuable organic reach — for free.</p>
+              </div>
+              <div class="assembly__card card">
+                <p class="assembly__label">Watch out</p>
+                <p class="assembly__flag" data-tier="fair"><i data-icon="split"></i>Brand confusion detected</p>
+                <p>AI sometimes confuses Acme Studio with a similarly named competitor. <span data-payments="on" hidden>Unlock to see who — and how to fix it.</span><span data-payments="off">The report names who, and how to fix it.</span></p>
+              </div>
+              <div class="assembly__card assembly__card--tip card">
+                <p class="assembly__label"><span class="mono">01</span> Improvement tip</p>
+                <p><strong>Get listed on Clutch and DesignRush.</strong> These are high-authority directories AI cites when recommending agencies. This alone could push the score 8–12 points in 30 days.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </li>
+    </ol>
+
+    <!-- ============================ CTA ============================ -->
+    <section class="cta-band" aria-labelledby="cta-title">
+      <div class="container cta-band__inner">
+        <div>
+          <p class="cta-band__eyebrow">Now it's your turn</p>
+          <h2 class="h2" id="cta-title">What does AI say about your brand?</h2>
+          <p class="cta-band__sub">Takes under a minute. <span data-payments="off">Free, no account, no credit card.</span><span data-payments="on" hidden>Free to start · no credit card · full report $4 one-time.</span></p>
+        </div>
+        <div class="cta-band__actions">
+          <a class="btn btn-inverse btn-lg" href="/#scan">Scan your brand free <i data-icon="arrowRight"></i></a>
+          <a class="btn btn-outline-inverse btn-lg" href="/report.html?sample=1">View sample report</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer site-footer--compact">
+    <div class="container">
+      <div class="site-footer__base">
+        <span>© <span data-year>2026</span> BrandMind</span>
+        <span>Reports are stored in your browser only.</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

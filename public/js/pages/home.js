@@ -1,0 +1,246 @@
+import './common.js';
+import { $, $$, h, mount, observeReveal } from '../lib/dom.js';
+import { icon } from '../lib/icons.js';
+import { FLAGS, LIMITS } from '../config.js';
+import { displayBrand } from '../lib/format.js';
+import { buildQuestions, KIND_LABEL } from '../lib/questions.js';
+import { runScan } from '../lib/pipeline.js';
+import {
+  saveReport, setCachedScan, getCachedScan, cooldownRemaining, markScanTime, takePendingScan,
+} from '../lib/storage.js';
+import { buildPreview } from '../render/preview.js';
+import { SAMPLE_REPORT } from '../data/sample-report.js';
+
+// Real stats and messages, kept word for word from the original product.
+const FACTS = [
+  'Over 900 million people use ChatGPT every week — many ask it to recommend businesses just like yours.',
+  "44% of brands scanned on BrandMind score zero AI visibility. Most don't know until they check.",
+  "AI chatbots form opinions about your brand from what's written about you across the web — not your own website.",
+  'A brand that appears confidently in AI recommendations can see more organic reach than most paid ads.',
+  "If AI gets facts about your business wrong, it's almost always because your online presence isn't clear enough for AI to learn from.",
+];
+
+const form = $('#scan-form');
+const brandInput = $('#brand');
+const industryInput = $('#industry');
+const formError = $('#scan-error');
+
+// ---- Hero preview -----------------------------------------------------------
+mount($('#hero-preview'), buildPreview(SAMPLE_REPORT));
+observeReveal();
+
+// ---- "Try a free scan" links focus the form instead of just jumping ---------
+function focusScanForm() {
+  $('#scan').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setTimeout(() => brandInput.focus({ preventScroll: true }), 350);
+}
+$$('[data-scan-link]').forEach((link) => link.addEventListener('click', (e) => {
+  if (!$('#scan-run').hidden) return; // let the link reload the page mid-scan
+  e.preventDefault();
+  history.replaceState(null, '', '/#scan');
+  focusScanForm();
+}));
+if (location.hash === '#scan') brandInput.focus();
+
+// ---- Validation (mirrored on the server in phase 1) --------------------------
+function validate(brand, industry) {
+  if (!brand) return { field: brandInput, message: 'Enter a brand name to scan.' };
+  if (brand.length < 2) return { field: brandInput, message: 'Brand names need at least 2 characters.' };
+  if (brand.length > LIMITS.brandMax) return { field: brandInput, message: `Keep the brand name under ${LIMITS.brandMax} characters.` };
+  if (industry.length > LIMITS.industryMax) return { field: industryInput, message: `Keep the industry under ${LIMITS.industryMax} characters.` };
+  return null;
+}
+
+function showFormError(problem) {
+  [brandInput, industryInput].forEach((el) => el.removeAttribute('aria-invalid'));
+  if (!problem) { formError.hidden = true; return; }
+  problem.field.setAttribute('aria-invalid', 'true');
+  mount(formError, icon('alert'), problem.message);
+  formError.hidden = false;
+  problem.field.focus();
+}
+
+[brandInput, industryInput].forEach((el) => el.addEventListener('input', () => {
+  if (el.getAttribute('aria-invalid')) showFormError(null);
+}));
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const brand = brandInput.value.trim().replace(/\s+/g, ' ');
+  const industry = industryInput.value.trim().replace(/\s+/g, ' ');
+  const problem = validate(brand, industry);
+  if (problem) { showFormError(problem); return; }
+  const wait = cooldownRemaining();
+  if (wait > 0) {
+    showFormError({ field: brandInput, message: `Please wait ${wait}s before starting another scan.` });
+    return;
+  }
+  showFormError(null);
+  startScan({ brand, industry });
+});
+
+// ---- Scan run view ------------------------------------------------------------
+const run = {
+  section: $('#scan-run'),
+  title: $('#run-title'),
+  eyebrow: $('#run-eyebrow'),
+  industry: $('#run-industry'),
+  elapsed: $('#run-elapsed'),
+  progress: $('#run-progress'),
+  progressbar: $('.progress'),
+  qlist: $('#qlist'),
+  gatherDetail: $('#gather-detail'),
+  error: $('#run-error'),
+  errorTitle: $('#run-error-title'),
+  errorMsg: $('#run-error-msg'),
+  retry: $('#run-retry'),
+  fact: $('#fact-text'),
+};
+
+let timers = [];
+let lastScan = null;
+
+function setProgress(pct) {
+  const value = Math.round(Math.max(0, Math.min(100, pct)));
+  run.progress.style.setProperty('--value', `${value}%`);
+  run.progressbar.setAttribute('aria-valuenow', String(value));
+}
+
+function setStep(step, status) {
+  const li = $(`.pipeline__step[data-step="${step}"]`);
+  li.classList.toggle('is-active', status === 'active');
+  li.classList.toggle('is-done', status === 'done');
+  const dot = li.querySelector('.status');
+  dot.className = `status ${status === 'active' ? 'is-active' : status === 'done' ? 'is-done' : status === 'failed' ? 'is-failed' : ''}`;
+}
+
+function renderQuestionList(brand, industry) {
+  const questions = buildQuestions(displayBrand(brand), industry);
+  mount(run.qlist, questions.map((q) => h('li', { class: 'qlist__item', dataset: { index: String(q.index) } },
+    h('span', { class: 'status status--sm' }, icon('check')),
+    h('span', { class: 'qlist__label' }, q.label),
+    h('span', { class: `badge ${q.kind === 'search' ? 'badge--accent' : ''}` }, KIND_LABEL[q.kind]))));
+}
+
+function startFacts() {
+  let i = Math.floor(Math.random() * FACTS.length);
+  run.fact.textContent = FACTS[i];
+  timers.push(setInterval(() => {
+    run.fact.classList.add('is-fading');
+    setTimeout(() => {
+      i = (i + 1) % FACTS.length;
+      run.fact.textContent = FACTS[i];
+      run.fact.classList.remove('is-fading');
+    }, 250);
+  }, 7000));
+}
+
+function stopTimers() {
+  timers.forEach(clearInterval);
+  timers = [];
+}
+
+function enterRunView({ brand, industry }) {
+  $$('[data-landing]').forEach((el) => { el.hidden = true; });
+  run.section.hidden = false;
+  run.error.hidden = true;
+  run.eyebrow.textContent = 'Scanning';
+  run.title.textContent = displayBrand(brand);
+  run.industry.textContent = industry || 'General business';
+  ['prepare', 'gather', 'analyze', 'report'].forEach((s) => {
+    setStep(s, 'pending');
+    $(`.pipeline__step[data-step="${s}"]`).classList.remove('is-failed');
+  });
+  run.gatherDetail.textContent = '0 of 8 answered';
+  renderQuestionList(brand, industry);
+  setProgress(2);
+  document.title = `Scanning ${displayBrand(brand)} | BrandMind`;
+  window.scrollTo({ top: 0 });
+  run.title.focus({ preventScroll: true });
+
+  const started = performance.now();
+  run.elapsed.textContent = '0s';
+  timers.push(setInterval(() => {
+    run.elapsed.textContent = `${Math.floor((performance.now() - started) / 1000)}s`;
+  }, 1000));
+  startFacts();
+}
+
+function showRunError(err) {
+  stopTimers();
+  run.eyebrow.textContent = 'Scan stopped';
+  ['prepare', 'gather', 'analyze', 'report'].forEach((s) => {
+    const li = $(`.pipeline__step[data-step="${s}"]`);
+    if (li.classList.contains('is-active')) { setStep(s, 'failed'); li.classList.add('is-failed'); }
+  });
+  const unavailable = err?.code === 'unavailable';
+  run.errorTitle.textContent = unavailable ? 'Live scans are paused for an upgrade' : "We couldn't finish this scan";
+  run.errorMsg.textContent = err?.message || 'Something went wrong. Please try again in a moment.';
+  run.retry.hidden = unavailable;
+  $('#run-sample').className = `btn ${unavailable ? 'btn-primary' : 'btn-secondary'}`;
+  run.error.hidden = false;
+  run.error.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.title = 'Scan stopped | BrandMind';
+}
+
+let answered = 0;
+function onEvent(event) {
+  if (event.type === 'step') {
+    setStep(event.step, event.status);
+    if (event.step === 'prepare' && event.status === 'done') setProgress(6);
+    if (event.step === 'analyze' && event.status === 'active') setProgress(78);
+    if (event.step === 'analyze' && event.status === 'done') setProgress(94);
+    if (event.step === 'report' && event.status === 'done') setProgress(100);
+  }
+  if (event.type === 'answer') {
+    const item = $(`.qlist__item[data-index="${event.index}"] .status`, run.qlist);
+    item?.classList.add(event.status === 'done' ? 'is-done' : 'is-failed');
+    if (event.status === 'failed') item?.replaceChildren(icon('x'));
+    if (event.status === 'done') {
+      answered += 1;
+      run.gatherDetail.textContent = `${answered} of 8 answered`;
+      setProgress(6 + answered * 9);
+    }
+  }
+}
+
+async function startScan(scan) {
+  lastScan = scan;
+  answered = 0;
+  enterRunView(scan);
+  try {
+    let data = getCachedScan(scan.brand, scan.industry);
+    if (data) {
+      ['prepare', 'gather', 'analyze', 'report'].forEach((s) => setStep(s, 'done'));
+      run.gatherDetail.textContent = 'Reused a scan from the last hour';
+      setProgress(100);
+    } else {
+      data = await runScan(scan, onEvent);
+      setCachedScan(scan.brand, scan.industry, data);
+      markScanTime();
+    }
+    const record = saveReport({ ...scan, data, unlocked: !FLAGS.payments });
+    stopTimers();
+    if (record) {
+      location.assign(`/report.html?id=${encodeURIComponent(record.id)}`);
+    } else {
+      // Storage is full or blocked: hand the result over for this tab only.
+      sessionStorage.setItem('bm_unsaved_report', JSON.stringify({ ...scan, data, ts: Date.now(), unlocked: !FLAGS.payments }));
+      location.assign('/report.html?id=unsaved');
+    }
+  } catch (err) {
+    // Expected states (scans paused, rate limited) are shown to the user, not logged as bugs.
+    if (err?.code !== 'unavailable') console.error(err);
+    showRunError(err);
+  }
+}
+
+run.retry.addEventListener('click', () => { if (lastScan) startScan(lastScan); });
+
+// ---- "Scan a competitor" hand-off from the report page ------------------------
+const pending = takePendingScan();
+if (pending?.brand) {
+  brandInput.value = pending.brand;
+  industryInput.value = pending.industry || '';
+  if (pending.autostart) form.requestSubmit();
+}

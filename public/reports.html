@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saved reports | BrandMind</title>
+  <meta name="description" content="Your saved BrandMind reports. They're stored in this browser, free to reopen anytime with no re-scan needed.">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="__SITE_URL__/reports.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BrandMind">
+  <meta property="og:title" content="BrandMind: see what AI tells people about your brand">
+  <meta property="og:description" content="A free AI brand perception scan: visibility score, sentiment, competitor confusion and a prioritized fix list, in plain English.">
+  <meta property="og:url" content="__SITE_URL__/">
+  <meta property="og:image" content="__SITE_URL__/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#F7F6F2">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/pages/reports.css">
+  <script>document.documentElement.classList.add('js')</script>
+  <script type="module" src="/js/pages/reports.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="/" aria-label="BrandMind home">
+        <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#0E0F11"/><circle cx="12" cy="12" r="5.25" fill="none" stroke="#F7F6F2" stroke-width="2"/><circle cx="14.7" cy="9.3" r="2.1" fill="#6F86FF"/></svg>
+        <span>BrandMind</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="/how-it-works.html">How it works</a>
+        <a href="/report.html?sample=1">Sample report</a>
+        <a href="/reports.html" aria-current="page">Saved reports</a>
+      </nav>
+      <div class="site-header__actions">
+        <a class="btn btn-primary btn-sm btn-header-cta" href="/#scan">Try a free scan</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu"><i data-icon="menu"></i></button>
+      </div>
+    </div>
+    <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile" hidden>
+      <div class="container">
+        <a href="/how-it-works.html">How it works <i data-icon="chevronRight"></i></a>
+        <a href="/report.html?sample=1">Sample report <i data-icon="chevronRight"></i></a>
+        <a href="/reports.html" aria-current="page">Saved reports <i data-icon="chevronRight"></i></a>
+        <a class="btn btn-primary btn-lg" href="/#scan">Try a free scan</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main" class="saved-page">
+    <div class="container saved-container">
+      <header class="saved-head">
+        <div>
+          <p class="eyebrow">Your library</p>
+          <h1 class="h1" id="saved-title" tabindex="-1">Saved reports</h1>
+          <p class="lede">These reports are saved on this browser — free to open anytime, no re-scan needed. Zero cost to you or us.</p>
+        </div>
+        <p class="saved-count" id="saved-count" aria-live="polite"></p>
+      </header>
+
+      <ul class="saved-list" id="saved-list" role="list" aria-labelledby="saved-title"></ul>
+
+      <div class="empty" id="saved-empty" hidden>
+        <div class="empty__icon"><i data-icon="file"></i></div>
+        <h2>No saved reports yet</h2>
+        <p>Every scan you run is saved here automatically, so you can come back to it anytime without scanning again.</p>
+        <div class="empty__actions">
+          <a class="btn btn-primary" href="/#scan"><i data-icon="search"></i>Try a free scan</a>
+          <a class="btn btn-secondary" href="/report.html?sample=1">View the sample report</a>
+        </div>
+      </div>
+
+      <p class="saved-note" id="saved-note" hidden><i data-icon="info"></i>Reports live in this browser's storage. Clearing your browsing data, or opening BrandMind on another device, won't show them.</p>
+    </div>
+  </main>
+
+  <footer class="site-footer site-footer--compact">
+    <div class="container">
+      <div class="site-footer__base">
+        <span>© <span data-year>2026</span> BrandMind</span>
+        <span>Reports are stored in your browser only.</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
