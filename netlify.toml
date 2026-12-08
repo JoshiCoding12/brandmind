@@ -1,0 +1,10 @@
+[build]
+  publish = "public"
+  command = "node scripts/inject-site-url.mjs"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"

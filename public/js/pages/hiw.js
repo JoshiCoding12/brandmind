@@ -5,7 +5,7 @@
 
 import './common.js';
 import { $, h, mount, countUp, observeReveal, prefersReducedMotion } from '../lib/dom.js';
-import { buildQuestions, KIND_LABEL } from '../lib/questions.js';
+import { buildQuestions, KIND_LABEL } from '../shared/questions.js';
 import { tierFor } from '../lib/format.js';
 import { scoreScale, sentimentBar, sentimentLegend } from '../render/parts.js';
 

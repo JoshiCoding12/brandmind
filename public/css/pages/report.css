@@ -19,7 +19,7 @@
 /* Dot separators that never start a wrapped line: each item carries its dot in
    its left padding, and the list is shifted left and clipped so a dot at the
    start of any line is hidden. */
-.report-meta { display: flex; flex-wrap: wrap; row-gap: 2px; list-style: none; padding: 0; margin: var(--s-3) 0 0 -21px; overflow: hidden; font-size: var(--fs-14); color: var(--ink-3); }
+.report-meta { display: flex; flex-wrap: wrap; row-gap: 2px; list-style: none; padding: 0; margin: var(--s-3) 0 0 -21px; clip-path: inset(0 0 0 21px); font-size: var(--fs-14); color: var(--ink-3); }
 .report-meta li { position: relative; padding-left: 21px; }
 .report-meta li::before { content: ""; position: absolute; left: 9px; top: 50%; width: 3px; height: 3px; margin-top: -1px; border-radius: 50%; background: var(--ink-4); }
 .report-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; }

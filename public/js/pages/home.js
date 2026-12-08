@@ -1,9 +1,10 @@
 import './common.js';
 import { $, $$, h, mount, observeReveal } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
-import { FLAGS, LIMITS } from '../config.js';
+import { FLAGS } from '../config.js';
 import { displayBrand } from '../lib/format.js';
-import { buildQuestions, KIND_LABEL } from '../lib/questions.js';
+import { buildQuestions, KIND_LABEL } from '../shared/questions.js';
+import { validateScanInput } from '../shared/validate.js';
 import { runScan } from '../lib/pipeline.js';
 import {
   saveReport, setCachedScan, getCachedScan, cooldownRemaining, markScanTime, takePendingScan,
@@ -20,6 +21,7 @@ const FACTS = [
   "If AI gets facts about your business wrong, it's almost always because your online presence isn't clear enough for AI to learn from.",
 ];
 
+const LANDING_TITLE = document.title;
 const form = $('#scan-form');
 const brandInput = $('#brand');
 const industryInput = $('#industry');
@@ -42,14 +44,8 @@ $$('[data-scan-link]').forEach((link) => link.addEventListener('click', (e) => {
 }));
 if (location.hash === '#scan') brandInput.focus();
 
-// ---- Validation (mirrored on the server in phase 1) --------------------------
-function validate(brand, industry) {
-  if (!brand) return { field: brandInput, message: 'Enter a brand name to scan.' };
-  if (brand.length < 2) return { field: brandInput, message: 'Brand names need at least 2 characters.' };
-  if (brand.length > LIMITS.brandMax) return { field: brandInput, message: `Keep the brand name under ${LIMITS.brandMax} characters.` };
-  if (industry.length > LIMITS.industryMax) return { field: industryInput, message: `Keep the industry under ${LIMITS.industryMax} characters.` };
-  return null;
-}
+// ---- Validation: shared/validate.js runs the same rules again on the server ----
+const fieldInput = (name) => (name === 'industry' ? industryInput : brandInput);
 
 function showFormError(problem) {
   [brandInput, industryInput].forEach((el) => el.removeAttribute('aria-invalid'));
@@ -66,10 +62,9 @@ function showFormError(problem) {
 
 form.addEventListener('submit', (e) => {
   e.preventDefault();
-  const brand = brandInput.value.trim().replace(/\s+/g, ' ');
-  const industry = industryInput.value.trim().replace(/\s+/g, ' ');
-  const problem = validate(brand, industry);
-  if (problem) { showFormError(problem); return; }
+  const result = validateScanInput({ brand: brandInput.value, industry: industryInput.value });
+  if (!result.ok) { showFormError({ field: fieldInput(result.field), message: result.message }); return; }
+  const { brand, industry } = result.value;
   const wait = cooldownRemaining();
   if (wait > 0) {
     showFormError({ field: brandInput, message: `Please wait ${wait}s before starting another scan.` });
@@ -166,18 +161,39 @@ function enterRunView({ brand, industry }) {
   startFacts();
 }
 
+function exitRunView() {
+  stopTimers();
+  run.section.hidden = true;
+  $$('[data-landing]').forEach((el) => { el.hidden = false; });
+  document.title = LANDING_TITLE;
+}
+
+const ERROR_TITLES = {
+  unavailable: 'Live scans are switched off right now',
+  rate_limited: "You've reached the scan limit",
+  network: 'The connection dropped',
+};
+
 function showRunError(err) {
+  if (err?.code === 'invalid_input') {
+    // The server's copy of the rules caught something: show it on the form.
+    exitRunView();
+    $('#scan').scrollIntoView({ block: 'start' });
+    showFormError({ field: fieldInput(err.field), message: err.message });
+    return;
+  }
   stopTimers();
   run.eyebrow.textContent = 'Scan stopped';
   ['prepare', 'gather', 'analyze', 'report'].forEach((s) => {
     const li = $(`.pipeline__step[data-step="${s}"]`);
     if (li.classList.contains('is-active')) { setStep(s, 'failed'); li.classList.add('is-failed'); }
   });
-  const unavailable = err?.code === 'unavailable';
-  run.errorTitle.textContent = unavailable ? 'Live scans are paused for an upgrade' : "We couldn't finish this scan";
+  // When trying again can't help, the sample report becomes the main way forward.
+  const noRetry = err?.code === 'unavailable' || err?.code === 'rate_limited';
+  run.errorTitle.textContent = ERROR_TITLES[err?.code] || "We couldn't finish this scan";
   run.errorMsg.textContent = err?.message || 'Something went wrong. Please try again in a moment.';
-  run.retry.hidden = unavailable;
-  $('#run-sample').className = `btn ${unavailable ? 'btn-primary' : 'btn-secondary'}`;
+  run.retry.hidden = noRetry;
+  $('#run-sample').className = `btn ${noRetry ? 'btn-primary' : 'btn-secondary'}`;
   run.error.hidden = false;
   run.error.scrollIntoView({ behavior: 'smooth', block: 'center' });
   document.title = 'Scan stopped | BrandMind';
@@ -230,7 +246,7 @@ async function startScan(scan) {
     }
   } catch (err) {
     // Expected states (scans paused, rate limited) are shown to the user, not logged as bugs.
-    if (err?.code !== 'unavailable') console.error(err);
+    if (!['unavailable', 'rate_limited', 'invalid_input'].includes(err?.code)) console.error(err);
     showRunError(err);
   }
 }

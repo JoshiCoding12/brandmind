@@ -1,0 +1,20 @@
+{
+  "name": "brandmind",
+  "version": "1.0.0",
+  "private": true,
+  "description": "See how AI describes your brand: an eight-question AI perception scan with a plain-English report.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs public 5173",
+    "dev:mock": "node scripts/dev-server.mjs public 5173 --mock",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "assets": "node scripts/render-assets.mjs",
+    "build": "node scripts/inject-site-url.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12"
+  }
+}

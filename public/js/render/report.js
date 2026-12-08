@@ -8,7 +8,7 @@ import {
   displayBrand, clampScore, tierFor, visibilityStatus, confusionName,
   normalizeSentiment, uniqueSites, formatDate, pad2,
 } from '../lib/format.js';
-import { buildQuestions, KIND_LABEL } from '../lib/questions.js';
+import { buildQuestions, KIND_LABEL } from '../shared/questions.js';
 import { scoreScale, sentimentBar, sentimentLegend, statusLabel } from './parts.js';
 
 const has = (v) => v != null && String(v).trim() !== '';
@@ -290,7 +290,7 @@ export function buildReport(record, { locked = false, justUnlocked = false, acti
         h('ul', { class: 'report-meta', role: 'list' },
           h('li', null, record.industry || 'General business'),
           h('li', null, `Scanned ${formatDate(record.ts)}`),
-          h('li', null, '8 questions, 4 with live web search'))),
+          h('li', null, d.mock ? 'Mock data, no AI called' : '8 questions, 4 with live web search'))),
       actions));
 
   const body = h('div', { class: 'report-body' });
@@ -302,6 +302,13 @@ export function buildReport(record, { locked = false, justUnlocked = false, acti
         h('strong', null, 'This is a sample report for a fictional brand.'),
         h('p', null, 'Fernhollow Coffee Roasters does not exist. The report uses the same data format and layout as a real scan. ',
           h('a', { href: '/#scan' }, 'Run a free scan of your own brand')))));
+  }
+  if (d.mock) {
+    body.append(h('div', { class: 'callout callout--warn sample-note' },
+      icon('alert'),
+      h('div', null,
+        h('strong', null, 'Test scan with mock data.'),
+        h('p', null, 'This report came from a local test server running in mock mode, so no AI was called and every answer is placeholder text. It shows the scan flow and report layout only.'))));
   }
   if (justUnlocked) {
     body.append(h('div', { class: 'callout callout--ok', role: 'status' },

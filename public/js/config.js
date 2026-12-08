@@ -14,7 +14,5 @@ export const PRICING = Object.freeze({
 });
 
 export const LIMITS = Object.freeze({
-  brandMax: 60,
-  industryMax: 60,
   savedReportsMax: 20,
 });

@@ -1,6 +1,7 @@
 // The eight questions BrandMind asks. Four use live web search, four test what
-// the model already knows. Kept in one place so the progress view, the raw
-// answers section and the pipeline always agree.
+// the model already knows. Shared by the browser (progress list, raw answers)
+// and the Netlify Function (which builds the real prompts), so they always agree.
+// Brand and industry must already be validated with shared/validate.js.
 
 export const QUESTIONS = [
   {
