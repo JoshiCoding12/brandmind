@@ -7,12 +7,14 @@
 // --mock answers scans with canned data (no OpenAI key, no cost). --flaky (with
 // --mock) makes two questions fail once, to watch the retries. Without --mock,
 // put OPENAI_API_KEY in a .env file (see .env.example).
+// The headers in <root>/_headers (CSP and friends) are applied to static files,
+// as Netlify does, except Cache-Control: locally nothing is cached.
 // Not emulated here: Netlify's per-minute rate limiter. The daily limits run
 // against an in-memory store that resets when the server restarts.
 
 import { createServer } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -33,6 +35,28 @@ const types = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json',
   '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml',
 };
+
+// ---- _headers: "path pattern" lines, each followed by indented "Name: value" lines ----
+function loadHeaderRules(file) {
+  if (!existsSync(file)) return [];
+  const rules = [];
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    if (!line.trim() || line.trim().startsWith('#')) continue;
+    if (!/^\s/.test(line)) {
+      // A path pattern: "*" matches anything, everything else is literal.
+      const pattern = line.trim().split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*');
+      rules.push({ test: new RegExp(`^${pattern}$`), headers: {} });
+    } else if (rules.length) {
+      const at = line.indexOf(':');
+      const name = line.slice(0, at).trim();
+      if (name.toLowerCase() !== 'cache-control') rules.at(-1).headers[name] = line.slice(at + 1).trim();
+    }
+  }
+  return rules;
+}
+
+const headerRules = loadHeaderRules(join(root, '_headers'));
+const staticHeaders = (pathname) => Object.assign({}, ...headerRules.filter((r) => r.test.test(pathname)).map((r) => r.headers));
 
 // ---- Functions: map each function's config.path to its handler ---------------
 const functions = new Map();
@@ -91,13 +115,15 @@ createServer(async (req, res) => {
   if (path.endsWith('/')) path += 'index.html';
   const file = normalize(join(root, path));
   if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
+  const security = staticHeaders(pathname);
   try {
+    if (path === '/_headers') throw new Error('not served'); // Netlify keeps this file private too
     const body = await readFile(file);
-    res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.writeHead(200, { ...security, 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(body);
   } catch {
     const notFound = await readFile(join(root, '404.html')).catch(() => 'Not found');
-    res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' }).end(notFound);
+    res.writeHead(404, { ...security, 'Content-Type': 'text/html; charset=utf-8' }).end(notFound);
   }
 }).listen(port, () => {
   const mode = process.env.SCAN_MODE === 'mock' ? (process.env.SCAN_MOCK_FLAKY === '1' ? 'mock scans, flaky' : 'mock scans') : process.env.OPENAI_API_KEY ? 'live scans' : 'scans off (no OPENAI_API_KEY)';

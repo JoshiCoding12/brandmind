@@ -1,0 +1,302 @@
+# BrandMind
+
+**See what AI tells people about your business.**
+
+BrandMind asks AI eight questions about a business, four of them with live web search, and turns the answers into a plain-English report: an explainable visibility score, sentiment, whether AI recommends you, whether it confuses you with another brand, and what to fix first. It's free and needs no account.
+
+<!-- TODO: replace with the live URL once the site is deployed. -->
+**Live demo:** coming soon · **Run it locally:** one command, no API key needed ([below](#run-it-locally))
+
+Built by **Joshua Lujan**, AI integration and automation developer.
+<!-- TODO: add links, e.g. [LinkedIn](https://…) · [Portfolio](https://…) -->
+
+![The BrandMind home page, with a live preview of the sample report](docs/screenshots/after-home-desktop.png)
+
+---
+
+## Contents
+
+- [Before and after](#before-and-after)
+- [What a scan does](#what-a-scan-does)
+- [How it works](#how-it-works)
+- [Engineering decisions](#engineering-decisions)
+- [Trade-offs and known limits](#trade-offs-and-known-limits)
+- [Run it locally](#run-it-locally)
+- [Tests](#tests)
+- [Deploy](#deploy)
+- [Project structure](#project-structure)
+- [What I'd build next](#what-id-build-next)
+
+---
+
+## Before and after
+
+BrandMind started as a single 3,661-line HTML file. It called OpenAI straight from the browser, with the API key in the page source. The git history shows the rebuild step by step, starting from that untouched original (kept in `legacy/`, not deployed).
+
+| Before | After |
+|---|---|
+| ![The original: dark theme, gradients and glow effects](docs/screenshots/before-home-desktop.png) | ![The rebuild: a light, editorial design with a live sample report](docs/screenshots/after-home-desktop.png) |
+
+<p>
+  <img src="docs/screenshots/before-home-mobile.png" width="270" alt="The original on a phone: the header overflows the screen and the navigation links are gone">
+  &nbsp;
+  <img src="docs/screenshots/after-home-mobile.png" width="270" alt="The rebuild on a phone: a compact header with a menu button and a full-width form">
+  &nbsp;
+  <img src="docs/screenshots/after-report-mobile.png" width="270" alt="A report on a phone">
+</p>
+
+What changed, briefly:
+
+| | Before | After |
+|---|---|---|
+| **API key** | In the browser, readable in DevTools | Server-side only, in a Netlify environment variable |
+| **AI output** | Inserted as HTML (stored XSS, confirmed) | Validated, then rendered as text nodes only, under a strict CSP |
+| **Abuse protection** | A 90-second cooldown in localStorage | Edge rate limits, per-visitor and site-wide daily budgets |
+| **Models** | 4 of 9 calls used a retired model, so every scan failed | Current model, chosen in one environment variable |
+| **Failures** | One failed call failed the scan; a parse error was cached as a score of 0 | Retries with backoff, partial results, failures never cached |
+| **Score** | A number the model picked ("use non-round numbers") | Calculated from labelled signals with a published rubric |
+| **Structure** | One file, 33 inline `onclick`s, no URLs | Six pages with real URLs, ES modules, 66 automated tests |
+| **Mobile** | Header overflowed; "How it works" unreachable | Responsive layout with a menu, checked at 375 px |
+
+---
+
+## What a scan does
+
+Eight questions, asked in parallel. Four use OpenAI's web search tool to see what the internet says now; four test only what the model already believes.
+
+| # | Question | Source |
+|---|---|---|
+| 1 | What does AI know about *{brand}*? | Web search |
+| 2 | What do people praise or criticize? | Web search |
+| 3 | Would AI recommend *{brand}* in *{industry}*? | Web search |
+| 4 | Is *{brand}* confused with other brands? | Web search |
+| 5 | What is *{brand}* best known for? | Model knowledge |
+| 6 | Who is *{brand}* best suited for? | Model knowledge |
+| 7 | How does *{brand}* come across? | Model knowledge |
+| 8 | How do AI's sources portray *{brand}*? | Model knowledge |
+
+The report then covers:
+- The visibility score, with a line-by-line breakdown and a realistic potential.
+- An "at a glance" summary.
+- How AI would introduce you to a stranger.
+- Sentiment.
+- Whether AI recommends you in your category.
+- Competitor confusion.
+- The websites AI cited.
+- A prioritized improvement plan.
+- How AI presents you to beginners and to experts.
+- All eight raw answers, word for word.
+
+Reports are saved in the browser and can be downloaded as a PDF through a print stylesheet.
+
+<p align="center">
+  <img src="docs/screenshots/after-score-breakdown.png" width="720" alt="The score breakdown: five signals with their points, adding up to 64 out of 100">
+</p>
+
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+  B["Browser<br/>static pages, ES modules"] -->|"POST /api/scan/answers"| A["scan-answers<br/>Netlify Function"]
+  A -->|"8 calls in parallel<br/>4 with web search"| O["OpenAI<br/>Responses API"]
+  A -. "streamed progress,<br/>then a signed token" .-> B
+  B -->|"POST /api/scan/analyze"| Z["scan-analyze<br/>Netlify Function"]
+  Z -->|"2 calls in parallel<br/>strict JSON schemas"| O
+  Z -. "report JSON" .-> B
+  A <--> S[("Netlify Blobs<br/>daily limits, 24 h cache")]
+  Z <--> S
+  B <--> L[("localStorage<br/>saved reports")]
+```
+
+A scan is split into two requests because serverless functions have time limits. A signed token carries the eight answers between them, so the server stays stateless and nobody can edit the answers in between.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant A as /api/scan/answers
+  participant S as Netlify Blobs
+  participant O as OpenAI
+  participant Z as /api/scan/analyze
+  B->>A: brand, industry
+  A->>A: same validation rules as the browser
+  A->>S: a report for this brand from the last 24 h?
+  alt cached
+    S-->>A: report
+    A-->>B: report (no AI call, no free scan used)
+  else not cached
+    A->>S: count against the visitor's and the site's daily budget
+    par each question retried with backoff, inside a 26 s budget
+      A->>O: 4 questions with web search, 4 without
+    end
+    A-->>B: one progress event per answer, then a signed token
+    B->>Z: token
+    Z->>Z: check signature, expiry and use count
+    par
+      Z->>O: core analysis: rate the signals
+    and
+      Z->>O: improvement plan
+    end
+    Z->>Z: validate both, calculate the score with the rubric
+    Z->>S: share the complete report for 24 h
+    Z-->>B: report
+  end
+  B->>B: render as text, save in localStorage
+```
+
+---
+
+## Engineering decisions
+
+### Security
+
+- **Keys never reach the browser.** Every AI call runs in a Netlify Function that reads `OPENAI_API_KEY` from the environment. The page only talks to BrandMind's own API.
+- **AI output is untrusted input.**
+  - Both analysis calls use strict JSON schemas.
+  - The server then type-checks, clamps and length-limits every field.
+  - The browser builds the page with a small DOM helper that only creates text nodes. A test fails the build if any client file writes HTML strings.
+- **A strict Content Security Policy.** It allows no inline scripts except one hashed line, no `eval`, no plugins and no framing ([`public/_headers`](public/_headers)). A test recomputes the inline script's hash, so the policy can't silently drift from the pages.
+- **Prompt-injection hardening.**
+  - Brand names are validated: letters, numbers and brand punctuation only, no URLs, no control or invisible characters, 60 characters max.
+  - Names are always quoted, and the prompts treat them strictly as names.
+  - Web pages quoted in answers are passed on as evidence, never as instructions.
+- **Layered abuse protection:**
+  - Netlify's edge rate limiter allows 3 scans a minute per visitor.
+  - Each visitor gets 5 scans a day and the whole site 100. Both limits are configurable and stored in Netlify Blobs.
+  - IP addresses are stored only as salted hashes that change daily.
+  - If the limit store is down, scans stop (fail closed).
+- **Signed hand-off.** The token between the two stages is HMAC-SHA256 signed, expires after 10 minutes, and can be analyzed at most 3 times, so it can't be replayed to run unlimited paid calls.
+
+### Reliability
+
+- **Retries that respect a deadline.**
+  - Timeouts, 429s and 5xx errors are retried with exponential backoff and jitter, and honour `Retry-After`.
+  - A retry is never started if it couldn't finish inside the stage's time budget.
+  - Errors a retry can't fix (400, 401, a refusal) fail immediately.
+- **Partial failure is fine.** If 6 of the 8 questions come back, the scan carries on and the report marks the gaps. Below that, the user gets a clear message instead of a guess.
+- **Unusable output is asked for again, once.** A reply that is cut off or fails validation triggers one retry. A missing signal is never filled in with a default.
+- **Failures are never cached**, and neither are partial reports.
+- **Honest progress.** The scan screen shows each answer arriving, each retry in progress, and a real error state with a retry button.
+
+### An explainable score
+
+The model never picks the number. It rates two labelled signals, and a rubric in one shared file ([`public/js/shared/score.js`](public/js/shared/score.js)) adds them to three facts counted straight from the scan:
+
+| Signal | Points | Comes from |
+|---|---|---|
+| AI knows who you are | none 0 · thin 8 · basic 16 · detailed 25 | rated by the model |
+| AI recommends you | no 0 · sometimes 12 · yes 25 | the category question |
+| Positive tone | 20 × share of positive statements | sentiment |
+| Websites AI can cite | 0, 1, 2, 3, 4+ distinct sites → 0, 3, 5, 8, 10 | web search citations |
+| Clear, consistent identity | low 4 · medium 12 · high 20, minus 6 if confused with another brand | rated by the model |
+
+The realistic potential assumes you win back half the missing points on every signal. The same signals always give the same score. The server and the browser run the same file, and the report shows every line of the calculation.
+
+### Cost
+
+- **Model:** `gpt-6-luna` for every step. It's OpenAI's cheapest model that supports both web search and strict JSON schemas ($0.10 / $0.50 per million input / output tokens). Models are set by environment variable, so a deprecation is a config change, not a code change.
+- **Per scan:** about **$0.05** (estimate), mostly the four web searches at about $0.01 each. With the default site-wide cap of 100 scans a day, the worst possible day costs about $5.
+- **Savings in the rebuild:**
+  - Dropped a duplicate ninth "website lookup" call, since the citations already come back with the searches.
+  - The two analyses run in parallel instead of one after the other.
+  - Repeat scans of the same brand within 24 hours come from a shared cache, so demo traffic costs nothing.
+
+### Front end
+
+Framework-free on purpose: HTML, CSS and JavaScript modules with no build step. The design system is in CSS custom properties (one accent color, semantic data colors that pass WCAG AA). It respects `prefers-reduced-motion`, and it's built for keyboard and screen-reader use: labelled inputs, visible focus, real buttons and links, and live regions for scan progress.
+
+---
+
+## Trade-offs and known limits
+
+- **Daily limits are soft.** Netlify Blobs has no atomic increment, so two requests in the same instant can both read the old count. The per-minute edge limiter keeps that window small, and the site-wide cap still bounds the cost of a bad day.
+- **Payments are switched off.** The original paywall was client-side only, so anyone could unlock it from DevTools. It's hidden behind a feature flag (`FLAGS.payments`), and premium content would have to be released by the server after payment before it could go live.
+- **Reports live in the browser.** There are no accounts, so saved reports stay in `localStorage` on one device. Shareable server-side reports are on the roadmap.
+- **The live OpenAI path is tested with fakes.** The test suite replaces OpenAI with a fake `fetch`, so it runs offline and for free. Mock mode runs the full flow end to end without a key.
+- **No asset fingerprinting.** With no build step, file names don't change between deploys, so HTML, CSS and JS are revalidated on each visit (cheap 304s from Netlify's CDN) rather than cached for a year.
+
+---
+
+## Run it locally
+
+Needs Node.js 22.12 or newer.
+
+```bash
+npm install
+npm run dev:mock    # http://localhost:5173: the full scan flow on canned data, no key, no cost
+npm test            # 66 tests, about 6 seconds
+```
+
+To watch the retry path, run `node scripts/dev-server.mjs public 5173 --mock --flaky`. Two questions fail on the first try and recover.
+
+For real scans, copy `.env.example` to `.env`, add your `OPENAI_API_KEY`, and run `npm run dev`. The local server runs the Netlify Functions on their real paths and applies the same security headers as production.
+
+### Configuration
+
+| Variable | Default | What it does |
+|---|---|---|
+| `OPENAI_API_KEY` | – | Required for live scans. Without it the site still works and offers the sample report. |
+| `MODEL_SEARCH`, `MODEL_ANSWER`, `MODEL_ANALYZE` | `gpt-6-luna` | The model for each step. |
+| `PER_IP_DAILY_LIMIT` | `5` | Free scans per visitor per day. |
+| `DAILY_SCAN_LIMIT` | `100` | Scans per day for the whole site: a ceiling on daily cost. |
+| `SCAN_CACHE_HOURS` | `24` | How long a finished report is shared with the next scan of the same brand. `0` turns it off. |
+| `SCAN_SIGNING_SECRET`, `RATE_LIMIT_SALT` | derived from the key | Long random strings for the token signature and the IP hashes. |
+| `SCAN_MODE` | – | `mock` runs scans on canned data with no OpenAI calls. |
+
+---
+
+## Tests
+
+66 tests on Node's built-in test runner, with no test dependencies. They run on every push through GitHub Actions ([`.github/workflows/test.yml`](.github/workflows/test.yml)).
+
+| File | Covers |
+|---|---|
+| `functions.test.mjs` | Both functions end to end with a fake OpenAI: streaming, retries, partial failure, schema failures, refusals, the cache, daily limits, token replay, forged tokens, mock mode |
+| `retry.test.mjs` | Backoff, deadlines, `Retry-After`, which HTTP errors are retryable, no key in error messages |
+| `score.test.mjs` | The rubric: totals, bounds, determinism, the confusion penalty, older reports, the example reports |
+| `server-libs.test.mjs` | Token signing and expiry, parsing model output, sentiment rounding, field validation |
+| `validate.test.mjs` | Input rules: Unicode, invisible characters, URLs, lengths, non-string input |
+| `static.test.mjs` | Security headers cover every page, the CSP hash matches the inline script, no HTML sinks in client code, no broken local links, no committed keys |
+
+---
+
+## Deploy
+
+The site deploys to Netlify as is: `public/` is published and `netlify/functions/` is bundled with esbuild. Set `OPENAI_API_KEY` in the site's environment variables, deploy, and you're done. Step-by-step instructions, including connecting a custom domain, are in **[docs/DEPLOY.md](docs/DEPLOY.md)**.
+
+---
+
+## Project structure
+
+```
+public/                    the website (Netlify's publish directory)
+  *.html                   home, how it works, report, saved reports, about, 404
+  _headers                 CSP and security headers
+  css/                     design tokens, base, components, per-page styles, print
+  js/
+    pages/                 one entry module per page
+    render/                report renderer and shared display parts
+    shared/                code the browser AND the functions run:
+                           input validation, the eight questions, the score rubric
+    lib/                   DOM helper (text nodes only), scan client, storage, icons
+    data/                  the fictional sample and example reports
+    features/              paywall and credits, off behind FLAGS.payments
+netlify/
+  functions/               scan-answers (stage 1) and scan-analyze (stage 2)
+  lib/                     OpenAI client with retries, schemas, prompts, report shaping,
+                           signed tokens, daily limits, result cache, mock mode
+tests/                     node --test suites
+scripts/                   local dev server, build step, asset and screenshot generators
+legacy/                    the original single-file app, untouched, for comparison
+```
+
+---
+
+## What I'd build next
+
+1. **An evaluation set.** A fixed set of brands with known answers, re-scored on every prompt or model change to catch regressions before they ship.
+2. **Progress over time.** Re-scan after each fix and chart how every signal in the score moves.
+3. **Shareable report links.** A read-only link to a report stored on the server.
+4. **Server-side payments.** Premium sections generated or released by the server after a verified payment.

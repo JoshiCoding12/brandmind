@@ -1,0 +1,25 @@
+# Security and caching headers for every file Netlify serves from its CDN.
+# Function responses set their own headers (netlify/lib/http.mjs), because
+# Netlify doesn't apply this file to them. scripts/dev-server.mjs applies it
+# locally too, so a CSP mistake shows up before it ships.
+#
+# The Content Security Policy allows only this site's own scripts plus one
+# hashed inline line (it adds the "js" class before first paint), styles and
+# fonts from Google Fonts, and API calls to this site. No inline event
+# handlers, no plugins, no framing. If the inline line changes, update its
+# hash: tests/static.test.mjs fails until it matches.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# HTML, CSS and JS keep Netlify's default (revalidate on every visit), because
+# their file names don't change between deploys. Icons and the social image
+# rarely change, so browsers may keep them for a day.
+/assets/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
