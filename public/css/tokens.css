@@ -8,21 +8,21 @@
   color-scheme: light;
 
   /* ---- Surfaces --------------------------------------------------------- */
-  --paper: #F7F6F2;        /* page background: warm off-white, like report paper */
+  --paper: #F5F6FA;        /* page background: a cool off-white that sits well with the blue */
   --surface: #FFFFFF;      /* cards, inputs */
-  --surface-2: #F1EFE9;    /* subtle fills, hover states */
-  --surface-3: #E8E5DD;    /* pressed states, tracks */
+  --surface-2: #EEF0F6;    /* subtle fills, hover states */
+  --surface-3: #E2E6EF;    /* pressed states, tracks */
 
   /* ---- Ink (text) ------------------------------------------------------- */
-  --ink: #0E0F11;          /* headings, primary buttons */
-  --ink-2: #3B3E45;        /* body text */
-  --ink-3: #5F636C;        /* secondary text (AA on paper and white) */
-  --ink-4: #8A8E96;        /* icons, placeholders, decorative only */
-  --ink-inverse: #F7F6F2;
+  --ink: #0B1020;          /* headings: a navy-black */
+  --ink-2: #353B50;        /* body text */
+  --ink-3: #5A6178;        /* secondary text (AA on paper and white) */
+  --ink-4: #8A91A8;        /* icons, placeholders, decorative only */
+  --ink-inverse: #F5F6FA;
 
   /* ---- Lines ------------------------------------------------------------ */
-  --line: #E3E0D8;
-  --line-2: #D1CDC2;
+  --line: #E1E5EE;
+  --line-2: #CBD1DE;
 
   /* ---- The one accent: cobalt. Used for links, focus, and key data. ----- */
   --accent: #2B4BEE;
@@ -31,12 +31,25 @@
   --accent-soft: #EAEEFE;
   --accent-line: #C7D1FC;
 
+  /* ---- Night: the dark bands (home hero, call to action, footer) -------- */
+  --night: #070B1F;
+  --night-2: #0E1430;
+  --night-line: rgba(200, 212, 255, 0.12);
+  --night-ink: #EEF1FF;
+  --night-ink-2: #A9B3D9;   /* AA on --night */
+  --night-accent: #8FA4FF;  /* links and labels on --night */
+
+  /* ---- Glow: background light only, never text or controls ------------- */
+  --glow-blue: rgba(59, 91, 255, 0.55);
+  --glow-violet: rgba(124, 92, 255, 0.42);
+  --glow-cyan: rgba(34, 184, 207, 0.32);
+
   /* ---- Data semantics (score tiers + sentiment), AA on white ------------ */
   --excellent: #15803D; --excellent-soft: #E5F2E9;
   --good:      #4D7C0F; --good-soft:      #EEF4E1;
   --fair:      #B45309; --fair-soft:      #FAF0E2;
   --weak:      #B91C1C; --weak-soft:      #FBEAEA;
-  --unknown:   #5F636C; --unknown-soft:   #EEECE6;
+  --unknown:   #5A6178; --unknown-soft:   #ECEEF4;
 
   --positive: #15803D;
   --neutral:  #A4A8AF;
@@ -90,8 +103,10 @@
   --r-2: 8px;   /* cards, panels */
 
   /* ---- Depth: hairlines first, shadow only for floating layers ---------- */
-  --shadow-1: 0 1px 2px rgba(14, 15, 17, 0.05);
-  --shadow-2: 0 12px 32px -12px rgba(14, 15, 17, 0.18), 0 2px 6px rgba(14, 15, 17, 0.04);
+  --shadow-1: 0 1px 2px rgba(11, 16, 32, 0.05);
+  --shadow-2: 0 18px 40px -16px rgba(11, 16, 32, 0.22), 0 2px 6px rgba(11, 16, 32, 0.05);
+  --shadow-3: 0 40px 80px -30px rgba(7, 11, 31, 0.55), 0 12px 24px -12px rgba(7, 11, 31, 0.3);
+  --shadow-blue: 0 10px 24px -10px rgba(43, 75, 238, 0.6);
 
   /* ---- Motion ----------------------------------------------------------- */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);

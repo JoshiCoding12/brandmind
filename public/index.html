@@ -16,7 +16,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="BrandMind report showing an AI visibility score of 64 out of 100">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#F7F6F2">
+  <meta name="theme-color" content="#F5F6FA">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/components.css">
   <link rel="stylesheet" href="/css/pages/home.css">
+  <link rel="stylesheet" href="/css/atmosphere.css">
   <script>document.documentElement.classList.add('js')</script>
   <script type="module" src="/js/pages/home.js"></script>
 </head>
@@ -64,10 +65,11 @@
   <main id="main">
     <!-- ============================ HERO ============================ -->
     <section class="hero" id="scan" aria-labelledby="hero-title" data-landing>
+      <div class="hero__fx" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="container hero__grid">
         <div class="hero__copy">
           <p class="eyebrow"><span class="eyebrow__mark" aria-hidden="true"></span>AI brand perception scanner</p>
-          <h1 class="display" id="hero-title">Know what AI tells people about your brand.</h1>
+          <h1 class="display" id="hero-title">Know what <em>AI</em> tells people about your brand.</h1>
           <p class="lede">BrandMind asks AI eight questions about your business, four of them with live web search, then scores how visible and well-regarded you are and shows you what to fix first.</p>
 
           <form class="scan-form card" id="scan-form" novalidate>
@@ -157,7 +159,7 @@
     </section>
 
     <!-- ========================= HOW IT WORKS ========================= -->
-    <section class="section" id="how" aria-labelledby="how-title" data-landing>
+    <section class="section section--grid" id="how" aria-labelledby="how-title" data-landing>
       <div class="container">
         <div class="section-head">
           <p class="eyebrow">How it works</p>
@@ -192,7 +194,7 @@
     </section>
 
     <!-- ============================ COMPARE ============================ -->
-    <section class="section" id="compare" aria-labelledby="compare-title" data-landing>
+    <section class="section section--tint" id="compare" aria-labelledby="compare-title" data-landing>
       <div class="container compare">
         <div class="section-head">
           <p class="eyebrow">Why BrandMind</p>
@@ -221,7 +223,7 @@
     </section>
 
     <!-- ============================ BUILDER ============================ -->
-    <section class="section builder" aria-labelledby="builder-title" data-landing>
+    <section class="section section--white builder" aria-labelledby="builder-title" data-landing>
       <div class="container">
         <div class="builder__inner card">
           <div>
