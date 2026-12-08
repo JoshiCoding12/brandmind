@@ -9,6 +9,7 @@ import {
   normalizeSentiment, uniqueSites, formatDate, pad2,
 } from '../lib/format.js';
 import { buildQuestions, KIND_LABEL } from '../shared/questions.js';
+import { POTENTIAL_SHARE, scoreReport } from '../shared/score.js';
 import { scoreScale, sentimentBar, sentimentLegend, statusLabel } from './parts.js';
 
 const has = (v) => v != null && String(v).trim() !== '';
@@ -31,7 +32,7 @@ function fact(label, value) {
 
 // ---------------------------------------------------------------------------
 
-function summary(record, { locked }) {
+function summary(record, { locked, explained }) {
   const d = record.data;
   const score = clampScore(d.visibility_score);
   const tier = tierFor(score);
@@ -55,7 +56,8 @@ function summary(record, { locked }) {
       showPotential && h('p', { class: 'summary__potential' },
         h('span', { class: 'potential-key', 'aria-hidden': 'true' }),
         'Realistic potential with the fixes below: ',
-        h('strong', { class: 'mono' }, `${potential}/100`))),
+        h('strong', { class: 'mono' }, `${potential}/100`)),
+      explained && h('a', { class: 'link-arrow summary__how', href: '#score' }, 'How this score is calculated', icon('arrowRight'))),
     h('div', { class: 'summary__body' },
       h('p', { class: 'summary__headline' }, text(d.one_line_summary, 'Summary not available.')),
       h('dl', { class: 'facts' },
@@ -126,8 +128,8 @@ function readingGuide() {
       h('span', null, h('strong', null, 'New to these reports?'), ' How to read this one'),
       icon('chevronDown', { className: 'disclosure__chevron' })),
     h('dl', { class: 'guide__terms' },
-      term('Visibility score', 'A 0 to 100 estimate of how well AI knows you and how readily it recommends you, based on eight questions. Unknown is 0 to 19, Weak 20 to 39, Fair 40 to 59, Good 60 to 79 and Excellent 80 and up.'),
-      term('Potential', 'A realistic score you could reach by acting on the improvement plan. The gap between the two is your opportunity.'),
+      term('Visibility score', 'A 0 to 100 score added up from five signals with fixed points: how well AI knows you (25), whether it recommends you (25), positive tone (20), websites it can cite (10) and a clear, consistent identity (20). Unknown is 0 to 19, Weak 20 to 39, Fair 40 to 59, Good 60 to 79 and Excellent 80 and up.'),
+      term('Potential', 'A realistic score you could reach by acting on the improvement plan: half of the missing points on every signal. The gap between the two is your opportunity.'),
       term('Sentiment', 'The tone of the AI answers about you: positive, neutral or negative. It always adds up to 100%.'),
       term('Category visibility', 'Whether AI names you when someone asks for a business like yours, without mentioning you by name.'),
       term('Competitor confusion', 'Whether AI mixes you up with a business that has a similar name.'),
@@ -165,6 +167,27 @@ function scoreMeaning(d) {
     h('div', null,
       h('strong', null, 'What this score means for your business'),
       h('p', null, text(d.score_meaning))));
+}
+
+/** "How your score is calculated": every point of the score, signal by signal. */
+function scoreBreakdown(result) {
+  const row = (p) => h('li', { class: 'breakdown__row' },
+    h('h3', { class: 'breakdown__label' }, p.label),
+    h('div', { class: 'breakdown__bar', role: 'img', 'aria-label': `${p.points} of ${p.max} points` },
+      h('span', { style: { '--fill': `${(p.points / p.max) * 100}%` } })),
+    h('p', { class: 'breakdown__points mono', 'aria-hidden': 'true' }, h('strong', null, String(p.points)), ` / ${p.max}`),
+    h('p', { class: 'breakdown__summary' }, p.summary),
+    p.reason && h('p', { class: 'breakdown__reason' }, p.reason));
+
+  return section({ id: 'score', title: 'How your score is calculated', nav: 'Score breakdown',
+    intro: 'Your score is the sum of five signals with fixed points, so the same answers always give the same score.' },
+  h('div', { class: 'breakdown card' },
+    h('ol', { class: 'breakdown__list', role: 'list' }, result.parts.map(row)),
+    h('p', { class: 'breakdown__total' },
+      h('span', null, 'Total'),
+      h('span', { class: 'mono' }, h('strong', null, String(result.score)), ' / 100'))),
+  h('p', { class: 'section-note' },
+    `AI rated two of these signals from the eight answers: how well it knows you and how consistently it describes you. The other three are counted straight from the scan. Your potential of ${result.potential} assumes you win back ${Math.round(POTENTIAL_SHARE * 100)}% of the missing points on each signal.`));
 }
 
 function introduction(record) {
@@ -383,7 +406,7 @@ export function buildReport(record, {
         h('h1', { class: 'h1' }, brand),
         h('ul', { class: 'report-meta', role: 'list' },
           h('li', null, record.industry || 'General business'),
-          h('li', null, `Scanned ${formatDate(record.ts)}`),
+          h('li', null, `Scanned ${formatDate(d.generated_at ?? record.ts)}`),
           h('li', null, d.mock ? 'Mock data, no AI called' : '8 questions, 4 with live web search'))),
       actions));
 
@@ -417,11 +440,13 @@ export function buildReport(record, {
         h('p', null, text(d.unknown_reason, 'AI has limited data about this brand.')))));
   }
 
-  const overview = summary(record, { locked });
-  const free = [introduction(record), whatAISays(d), perception(d), confusion(d, { locked, onUnlock }), websites(record)];
+  // Reports saved before the rubric existed have no signals and keep their original score.
+  const scored = scoreReport(d);
+  const overview = summary(record, { locked, explained: Boolean(scored) });
+  const free = [scored && scoreBreakdown(scored), introduction(record), whatAISays(d), perception(d), confusion(d, { locked, onUnlock }), websites(record)];
   const premium = [plan(d), associations(d), audiences(d), nameAndAnalysis(d), rawAnswers(record)];
 
-  body.append(overview, atAGlance(record, { locked }), scoreMeaning(d), readingGuide(), ...free);
+  body.append(overview, atAGlance(record, { locked }), scoreMeaning(d), readingGuide(), ...free.filter(Boolean));
 
   if (locked) {
     body.append(
@@ -437,6 +462,6 @@ export function buildReport(record, {
   const next = nextSteps(record, { locked, onPrint });
   body.append(next, competitorCta(record, onCompetitor));
 
-  const sections = [overview, ...free, ...(locked ? [] : premium), next];
+  const sections = [overview, ...free.filter(Boolean), ...(locked ? [] : premium), next];
   return { header, body, sections };
 }

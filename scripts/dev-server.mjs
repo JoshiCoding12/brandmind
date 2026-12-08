@@ -2,9 +2,10 @@
 // Functions in netlify/functions on their configured paths, so the whole scan
 // can be tested without the Netlify CLI.
 //
-//   node scripts/dev-server.mjs [root] [port] [--mock]
+//   node scripts/dev-server.mjs [root] [port] [--mock] [--flaky]
 //
-// --mock answers scans with canned data (no OpenAI key, no cost). Without it,
+// --mock answers scans with canned data (no OpenAI key, no cost). --flaky (with
+// --mock) makes two questions fail once, to watch the retries. Without --mock,
 // put OPENAI_API_KEY in a .env file (see .env.example).
 // Not emulated here: Netlify's per-minute rate limiter. The daily limits run
 // against an in-memory store that resets when the server restarts.
@@ -23,6 +24,7 @@ const port = Number(portArg || 5173);
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 if (flags.has('--mock')) process.env.SCAN_MODE = 'mock';
+if (flags.has('--flaky')) process.env.SCAN_MOCK_FLAKY = '1';
 process.env.SCAN_STORE ??= 'memory';
 
 const types = {
@@ -98,6 +100,6 @@ createServer(async (req, res) => {
     res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' }).end(notFound);
   }
 }).listen(port, () => {
-  const mode = process.env.SCAN_MODE === 'mock' ? 'mock scans' : process.env.OPENAI_API_KEY ? 'live scans' : 'scans off (no OPENAI_API_KEY)';
+  const mode = process.env.SCAN_MODE === 'mock' ? (process.env.SCAN_MOCK_FLAKY === '1' ? 'mock scans, flaky' : 'mock scans') : process.env.OPENAI_API_KEY ? 'live scans' : 'scans off (no OPENAI_API_KEY)';
   console.log(`Serving ${root} at http://localhost:${port}  [${[...functions.keys()].join(', ') || 'no functions'}; ${mode}]`);
 });

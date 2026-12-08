@@ -1,33 +1,62 @@
 // Stage 2 of a scan: POST /api/scan/analyze  { token }
 //
 // Verifies the signed token from stage 1, then runs the core analysis and the
-// improvement analysis in parallel (neither needs the other's output). The model
-// output is sanitized into the report shape before it reaches the browser.
+// improvement analysis in parallel (neither needs the other's output). Both use
+// strict JSON schemas; a reply that still can't be used (cut off, unparseable,
+// failing validation) is asked for again, within the stage's time budget.
+// The score is then calculated from the signals with the shared rubric.
 // Responds { data: <report> }.
 
 import {
   assertScanRequest, env, fail, fromHttpError, HttpError, json, readJson,
 } from '../lib/http.mjs';
-import { createResponse, extractText, models, parseJsonObject } from '../lib/openai.mjs';
+import {
+  createResponse, extractText, isRefusal, models, OutputError, parseJsonObject, UpstreamError, withRetry,
+} from '../lib/openai.mjs';
 import { ANALYSIS_INSTRUCTIONS, corePrompt, premiumPrompt } from '../lib/prompts.mjs';
+import { CORE_SCHEMA, jsonSchemaFormat, PREMIUM_SCHEMA } from '../lib/schemas.mjs';
 import { claimToken } from '../lib/limits.mjs';
+import { writeCachedReport } from '../lib/cache.mjs';
 import { signingSecret, verifyToken } from '../lib/token.mjs';
 import { mockAnalysis } from '../lib/mock.mjs';
 import { buildReportData, shapeCore, shapePremium } from '../lib/report.mjs';
 
-const ANALYSIS_TIMEOUT_MS = 24_000;
+const STAGE_BUDGET_MS = 26_000;   // both analyses, retries included
+const ATTEMPT_TIMEOUT_MS = 22_000;
+const MIN_ATTEMPT_MS = 8_000;     // don't start a retry with less time than an analysis needs
 
-async function analyzeJson(prompt, apiKey) {
-  const response = await createResponse({
-    model: models().analyze,
-    instructions: ANALYSIS_INSTRUCTIONS,
-    input: prompt,
-    text: { format: { type: 'json_object' } },
-    reasoning: { effort: 'low' },
-    max_output_tokens: 3000,
-    store: false,
-  }, { apiKey, timeoutMs: ANALYSIS_TIMEOUT_MS });
-  return parseJsonObject(extractText(response));
+/**
+ * One structured analysis call. Returns the shaped object, or throws once the
+ * retries or the time budget run out.
+ */
+function analyze({ name, schema, prompt, shape, apiKey, deadline }) {
+  return withRetry(async ({ remainingMs }) => {
+    const response = await createResponse({
+      model: models().analyze,
+      instructions: ANALYSIS_INSTRUCTIONS,
+      input: prompt,
+      text: jsonSchemaFormat(name, schema),
+      reasoning: { effort: 'low' },
+      max_output_tokens: 3000,
+      store: false,
+    }, { apiKey, timeoutMs: Math.min(ATTEMPT_TIMEOUT_MS, remainingMs) });
+
+    // Asking again won't change a refusal, so it isn't retried.
+    if (isRefusal(response)) throw new UpstreamError(`The model declined the ${name} analysis`);
+    if (response?.status === 'incomplete') {
+      throw new OutputError(`The ${name} analysis was cut off (${response.incomplete_details?.reason ?? 'unknown reason'})`);
+    }
+    try {
+      return shape(parseJsonObject(extractText(response)));
+    } catch (err) {
+      throw new OutputError(`Unusable ${name} analysis: ${err.message}`);
+    }
+  }, {
+    retries: 1,
+    deadline,
+    minAttemptMs: MIN_ATTEMPT_MS,
+    onRetry: ({ error }) => console.warn(`scan-analyze: retrying ${name} analysis: ${error?.message}`),
+  });
 }
 
 export default async (req) => {
@@ -46,38 +75,37 @@ export default async (req) => {
     await claimToken(scan.jti);
 
     const industry = scan.industry || 'general business';
-    let rawCore;
-    let rawPremium;
+    let core;
+    let premium;
     if (scan.mock) {
-      ({ core: rawCore, premium: rawPremium } = await mockAnalysis(scan.brand, industry));
+      const raw = await mockAnalysis(scan.brand, industry);
+      core = shapeCore(raw.core);
+      premium = shapePremium(raw.premium);
     } else {
-      const [core, premium] = await Promise.allSettled([
-        analyzeJson(corePrompt(scan.brand, industry, scan.answers), apiKey),
-        analyzeJson(premiumPrompt(scan.brand, industry, scan.answers), apiKey),
+      const deadline = Date.now() + STAGE_BUDGET_MS;
+      const [coreResult, premiumResult] = await Promise.allSettled([
+        analyze({ name: 'core', schema: CORE_SCHEMA, prompt: corePrompt(scan.brand, industry, scan.answers), shape: shapeCore, apiKey, deadline }),
+        analyze({ name: 'improvement', schema: PREMIUM_SCHEMA, prompt: premiumPrompt(scan.brand, industry, scan.answers), shape: shapePremium, apiKey, deadline }),
       ]);
-      if (core.status === 'rejected') {
-        console.warn('scan-analyze: core analysis failed:', core.reason?.message);
-        return fail(502, 'analysis_failed', "The analysis step didn't complete. Please try again.");
+      if (coreResult.status === 'rejected') {
+        console.warn('scan-analyze: core analysis failed:', coreResult.reason?.message);
+        return fail(502, 'analysis_failed', "The analysis step didn't complete, even after a retry. Please try again.");
       }
-      if (premium.status === 'rejected') console.warn('scan-analyze: improvement analysis failed:', premium.reason?.message);
-      rawCore = core.value;
-      rawPremium = premium.status === 'fulfilled' ? premium.value : null;
+      // The report still works without the improvement section, so that failure is only logged.
+      if (premiumResult.status === 'rejected') console.warn('scan-analyze: improvement analysis failed:', premiumResult.reason?.message);
+      core = coreResult.value;
+      premium = premiumResult.status === 'fulfilled' ? premiumResult.value : null;
     }
 
-    let core;
-    try {
-      core = shapeCore(rawCore);
-    } catch (err) {
-      console.warn('scan-analyze: unusable core analysis:', err.message);
-      return fail(502, 'analysis_failed', "The analysis came back incomplete. Please try again.");
-    }
     const data = buildReportData({
       core,
-      premium: shapePremium(rawPremium),
+      premium: premium ?? {},
       answers: scan.answers,
       urls: scan.urls ?? [],
       mock: scan.mock,
     });
+    // Share only complete reports, so a partial one is never served to the next visitor.
+    if (premium) await writeCachedReport(scan.brand, scan.industry, data);
     return json(200, { data });
   } catch (err) {
     if (err instanceof HttpError) return fromHttpError(err);

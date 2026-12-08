@@ -1,41 +1,54 @@
 // End-to-end tests of both scan functions, with OpenAI replaced by a fake
-// fetch so they run offline, for free, in about a second.
+// fetch so they run offline, for free, in a few seconds.
 
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import answersHandler from '../netlify/functions/scan-answers.mjs';
 import analyzeHandler from '../netlify/functions/scan-analyze.mjs';
-import { resetMemoryStore, MAX_TOKEN_USES } from '../netlify/lib/limits.mjs';
+import { MAX_TOKEN_USES } from '../netlify/lib/limits.mjs';
+import { resetMemoryStores } from '../netlify/lib/store.mjs';
+import { retryTiming } from '../netlify/lib/openai.mjs';
+import { readCachedReport, writeCachedReport } from '../netlify/lib/cache.mjs';
+import { buildQuestions } from '../public/js/shared/questions.js';
+
+// Retries keep their logic but lose their waiting, so the suite stays fast.
+Object.assign(retryTiming, { baseMs: 1, maxMs: 5, minAttemptMs: 1 });
 
 const SITE = 'https://brandmind.test';
+const PROMPTS = buildQuestions('Acme Studio', 'Web design').map((q) => q.prompt);
 const realFetch = globalThis.fetch;
 let calls;
 
 const CORE = {
-  visibility_score: 61, potential_score: 80, is_unknown: false, top_association: 'design studio',
-  one_line_summary: 'Known locally.', sentiment: { positive: 6, neutral: 3, negative: 1 }, category_visibility: 'sometimes',
+  signals: { knowledge: 'basic', knowledge_reason: 'Knows the basics.', consistency: 'high', consistency_reason: 'Answers agree.' },
+  top_association: 'design studio',
+  one_line_summary: 'Known locally.',
+  sentiment: { positive: 6, neutral: 3, negative: 1 },
+  category_visibility: 'sometimes',
+  brand_confusion: null,
 };
 const PREMIUM = { improvement_tips: [{ title: 'Get reviewed', detail: 'Ask clients.' }], brand_associations: ['design'] };
+
+const modelReply = (text, { annotations = [], ...extra } = {}) => new Response(JSON.stringify({
+  ...extra,
+  output: [{ type: 'message', content: [{ type: 'output_text', text, annotations }] }],
+}), { status: 200 });
 
 function fakeOpenAI(url, init) {
   const body = JSON.parse(init.body);
   calls.push(body);
-  const reply = (text, annotations = []) => new Response(JSON.stringify({
-    output: [{ type: 'message', content: [{ type: 'output_text', text, annotations }] }],
-  }), { status: 200 });
-
-  if (body.text?.format?.type === 'json_object') {
-    return reply(JSON.stringify(body.input.includes('brand strategist') ? PREMIUM : CORE));
-  }
-  const index = Number(/Q(\d)/.exec(body.input)?.[1] ?? -1);
-  return reply(`Answer ${index}`, body.tools ? [{ type: 'url_citation', url: 'https://acme.example/' }] : []);
+  const format = body.text?.format;
+  if (format?.type === 'json_schema') return modelReply(JSON.stringify(format.name === 'improvement' ? PREMIUM : CORE));
+  const index = PROMPTS.indexOf(body.input);
+  return modelReply(`Answer ${index}`, { annotations: body.tools ? [{ type: 'url_citation', url: 'https://acme.example/' }] : [] });
 }
 
 beforeEach(() => {
   calls = [];
-  resetMemoryStore();
+  resetMemoryStores();
   Object.assign(process.env, {
-    OPENAI_API_KEY: 'sk-test', SCAN_STORE: 'memory', SCAN_MODE: '', PER_IP_DAILY_LIMIT: '5', DAILY_SCAN_LIMIT: '100',
+    OPENAI_API_KEY: 'sk-test', SCAN_STORE: 'memory', SCAN_MODE: '', SCAN_MOCK_FLAKY: '', SCAN_CACHE_HOURS: '',
+    PER_IP_DAILY_LIMIT: '5', DAILY_SCAN_LIMIT: '100',
   });
   globalThis.fetch = async (url, init) => fakeOpenAI(url, init);
 });
@@ -54,6 +67,15 @@ async function readEvents(res) {
 async function answers(body = { brand: 'Acme Studio', industry: 'Web design' }, ip = '203.0.113.7') {
   return answersHandler(post('/api/scan/answers', body), { ip });
 }
+
+async function fullScan(body, ip) {
+  const { token } = (await readEvents(await answers(body, ip))).at(-1);
+  return (await analyzeHandler(post('/api/scan/analyze', { token }))).json();
+}
+
+const formatName = (init) => JSON.parse(init.body).text?.format?.name;
+
+// ---- The happy path ------------------------------------------------------------------
 
 test('a full scan: eight answers stream back, then the analysis builds the report', async () => {
   const res = await answers();
@@ -75,27 +97,135 @@ test('a full scan: eight answers stream back, then the analysis builds the repor
   assert.equal(analyzed.status, 200);
   const { data } = await analyzed.json();
   assert.equal(calls.length, 2, 'core and improvement analysis run once each');
-  assert.equal(data.visibility_score, 61);
+  assert.ok(calls.every((c) => c.text.format.type === 'json_schema' && c.text.format.strict === true));
+  // basic 16 + sometimes 12 + 60% positive 12 + one cited site 3 + high 20
+  assert.equal(data.visibility_score, 63);
+  assert.equal(data.signals.knowledge, 'basic');
   assert.deepEqual(data.sentiment, { positive: 60, neutral: 30, negative: 10 });
   assert.equal(data.raw_responses.length, 8);
   assert.deepEqual(data.associated_websites, ['https://acme.example/']);
   assert.equal(data.improvement_tips[0].title, 'Get reviewed');
+  assert.ok(!Number.isNaN(Date.parse(data.generated_at)));
   assert.equal(data.mock, undefined);
 });
 
-test('the scan survives two failed questions but not three', async () => {
-  let n = 0;
-  globalThis.fetch = async (url, init) => (n++ < 2 ? new Response('', { status: 500 }) : fakeOpenAI(url, init));
+// ---- Retries and partial failure ------------------------------------------------------
+
+test('a question that fails once is retried, and the scan completes', async () => {
+  const failedOnce = new Set();
+  globalThis.fetch = async (url, init) => {
+    const { input } = JSON.parse(init.body);
+    if (PROMPTS.slice(0, 2).includes(input) && !failedOnce.has(input)) {
+      failedOnce.add(input);
+      return new Response('', { status: 503 });
+    }
+    return fakeOpenAI(url, init);
+  };
+  const events = await readEvents(await answers());
+  assert.deepEqual(events.filter((e) => e.status === 'retrying').map((e) => e.index).sort(), [0, 1]);
+  assert.equal(events.filter((e) => e.status === 'done').length, 8);
+  assert.equal(events.at(-1).type, 'answers');
+});
+
+test('a question that keeps failing is given up on, and the scan survives two but not three', async () => {
+  let broken = new Set(PROMPTS.slice(0, 2));
+  globalThis.fetch = async (url, init) => (broken.has(JSON.parse(init.body).input) ? new Response('', { status: 500 }) : fakeOpenAI(url, init));
   let events = await readEvents(await answers());
+  assert.equal(events.filter((e) => e.status === 'retrying').length, 4, 'two retries for each failing question');
   assert.equal(events.filter((e) => e.status === 'failed').length, 2);
   assert.equal(events.at(-1).type, 'answers');
 
-  n = 0;
-  globalThis.fetch = async (url, init) => (n++ < 3 ? new Response('', { status: 500 }) : fakeOpenAI(url, init));
+  broken = new Set(PROMPTS.slice(0, 3));
   events = await readEvents(await answers());
   assert.equal(events.at(-1).type, 'error');
   assert.equal(events.at(-1).code, 'too_few_answers');
 });
+
+test('a cut-off analysis is asked for again and then succeeds', async () => {
+  const { token } = (await readEvents(await answers())).at(-1);
+  let coreCalls = 0;
+  globalThis.fetch = async (url, init) => {
+    if (formatName(init) === 'core' && coreCalls++ === 0) {
+      return modelReply('{"signals": {"knowl', { status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' } });
+    }
+    return fakeOpenAI(url, init);
+  };
+  const res = await analyzeHandler(post('/api/scan/analyze', { token }));
+  assert.equal(res.status, 200);
+  assert.equal(coreCalls, 2);
+  assert.equal((await res.json()).data.visibility_score, 63);
+});
+
+test('an unusable analysis is retried once, then reported as a failure, never as a score', async () => {
+  const { token } = (await readEvents(await answers())).at(-1);
+  calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push(JSON.parse(init.body));
+    return modelReply('{"one_line_summary":"no signals here"}');
+  };
+  const res = await analyzeHandler(post('/api/scan/analyze', { token }));
+  assert.equal(res.status, 502);
+  assert.equal((await res.json()).error.code, 'analysis_failed');
+  assert.equal(calls.filter((c) => c.text.format.name === 'core').length, 2, 'one retry, then give up');
+});
+
+test('a refusal is not retried', async () => {
+  const { token } = (await readEvents(await answers())).at(-1);
+  let coreCalls = 0;
+  globalThis.fetch = async (url, init) => {
+    if (formatName(init) !== 'core') return fakeOpenAI(url, init);
+    coreCalls += 1;
+    return new Response(JSON.stringify({ output: [{ type: 'message', content: [{ type: 'refusal', refusal: 'No.' }] }] }), { status: 200 });
+  };
+  assert.equal((await analyzeHandler(post('/api/scan/analyze', { token }))).status, 502);
+  assert.equal(coreCalls, 1);
+});
+
+// ---- Shared result cache --------------------------------------------------------------
+
+test('a finished report is shared for a day: no OpenAI calls and no free scan used', async () => {
+  process.env.PER_IP_DAILY_LIMIT = '1';
+  const { data } = await fullScan(undefined, '4.4.4.4');
+  calls = [];
+
+  // The same brand, typed differently, from a visitor with no free scans left.
+  const res = await answers({ brand: 'acme studio', industry: 'WEB DESIGN' }, '4.4.4.4');
+  assert.equal(res.status, 200);
+  const events = await readEvents(res);
+  assert.deepEqual(events.map((e) => e.type), ['start', 'report']);
+  assert.equal(events[1].cached, true);
+  assert.deepEqual(events[1].data, data);
+  assert.equal(calls.length, 0);
+
+  // Any other brand still needs a free scan.
+  assert.equal((await answers({ brand: 'Other Studio', industry: 'Web design' }, '4.4.4.4')).status, 429);
+});
+
+test('a partial report is never shared', async () => {
+  globalThis.fetch = async (url, init) => (formatName(init) === 'improvement' ? new Response('', { status: 400 }) : fakeOpenAI(url, init));
+  const { data } = await fullScan();
+  assert.equal(data.visibility_score, 63, 'the report still works without the improvement section');
+  assert.equal(data.improvement_tips, undefined);
+  assert.equal(await readCachedReport('Acme Studio', 'Web design'), null);
+});
+
+test('cached reports expire, mock reports are never stored, and SCAN_CACHE_HOURS=0 turns it off', async () => {
+  const hour = 60 * 60 * 1000;
+  await writeCachedReport('Acme', 'Design', { visibility_score: 50 }, { now: 0 });
+  assert.deepEqual(await readCachedReport('Acme', 'Design', { now: 23 * hour }), { visibility_score: 50 });
+  assert.equal(await readCachedReport('Acme', 'Design', { now: 25 * hour }), null);
+
+  await writeCachedReport('Mocked', 'Design', { mock: true });
+  assert.equal(await readCachedReport('Mocked', 'Design'), null);
+
+  process.env.SCAN_CACHE_HOURS = '0';
+  await writeCachedReport('Off', 'Design', { visibility_score: 50 });
+  assert.equal(await readCachedReport('Acme', 'Design', { now: 1 }), null);
+  process.env.SCAN_CACHE_HOURS = '';
+  assert.equal(await readCachedReport('Off', 'Design'), null);
+});
+
+// ---- Safety and limits ----------------------------------------------------------------
 
 test('the OpenAI key never appears in a response', async () => {
   globalThis.fetch = async () => new Response('{"error":{"message":"Incorrect API key provided: sk-test"}}', { status: 401 });
@@ -154,16 +284,6 @@ test('a forged or missing token is refused', async () => {
   assert.equal(calls.length, 0);
 });
 
-test('a broken analysis is reported as a failure, never as a score', async () => {
-  const { token } = (await readEvents(await answers())).at(-1);
-  globalThis.fetch = async () => new Response(JSON.stringify({
-    output: [{ type: 'message', content: [{ type: 'output_text', text: '{"one_line_summary":"no score here"}' }] }],
-  }), { status: 200 });
-  const res = await analyzeHandler(post('/api/scan/analyze', { token }));
-  assert.equal(res.status, 502);
-  assert.equal((await res.json()).error.code, 'analysis_failed');
-});
-
 test('with no key and no mock mode, scans are switched off cleanly', async () => {
   process.env.OPENAI_API_KEY = '';
   const res = await answers();
@@ -171,12 +291,23 @@ test('with no key and no mock mode, scans are switched off cleanly', async () =>
   assert.equal((await res.json()).error.code, 'not_configured');
 });
 
+// ---- Mock mode ------------------------------------------------------------------------
+
 test('mock mode runs the whole flow without calling OpenAI and labels the result', async () => {
   process.env.OPENAI_API_KEY = '';
   process.env.SCAN_MODE = 'mock';
-  const { token } = (await readEvents(await answers())).at(-1);
-  const { data } = await (await analyzeHandler(post('/api/scan/analyze', { token }))).json();
+  const { data } = await fullScan();
   assert.equal(data.mock, true);
   assert.ok(data.raw_responses.every((r) => r.startsWith('Mock answer')));
+  assert.ok(Number.isInteger(data.visibility_score), 'scored by the same rubric as a live scan');
+  assert.equal(calls.length, 0);
+  assert.equal(await readCachedReport('Acme Studio', 'Web design'), null, 'mock reports are never shared');
+});
+
+test('flaky mock mode shows the retry path, still without calling OpenAI', async () => {
+  Object.assign(process.env, { OPENAI_API_KEY: '', SCAN_MODE: 'mock', SCAN_MOCK_FLAKY: '1' });
+  const events = await readEvents(await answers());
+  assert.deepEqual(events.filter((e) => e.status === 'retrying').map((e) => e.index).sort(), [2, 5]);
+  assert.equal(events.filter((e) => e.status === 'done').length, 8);
   assert.equal(calls.length, 0);
 });

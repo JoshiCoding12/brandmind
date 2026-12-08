@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { signToken, verifyToken } from '../netlify/lib/token.mjs';
 import { extractCitations, extractText, parseJsonObject } from '../netlify/lib/openai.mjs';
-import { normalizeSentiment, shapeCore, shapePremium } from '../netlify/lib/report.mjs';
+import { buildReportData, normalizeSentiment, shapeCore, shapePremium } from '../netlify/lib/report.mjs';
 
 // ---- token -------------------------------------------------------------------
 test('a signed token round-trips and gets a unique id', () => {
@@ -83,25 +83,51 @@ test('sentiment always sums to 100', () => {
   assert.deepEqual(normalizeSentiment({ positive: -5, neutral: 'x', negative: 10 }), { positive: 0, neutral: 0, negative: 100 });
 });
 
-test('scores are clamped, and potential is never below the score', () => {
-  const core = shapeCore({ visibility_score: 140, potential_score: 20, category_visibility: 'YES ' });
-  assert.equal(core.visibility_score, 100);
-  assert.equal(core.potential_score, 100);
+// The smallest analysis the score can be calculated from.
+const VALID = {
+  signals: { knowledge: 'basic', knowledge_reason: 'Knows the basics.', consistency: 'high', consistency_reason: 'Answers agree.' },
+  category_visibility: 'sometimes',
+  sentiment: { positive: 1, neutral: 1, negative: 0 },
+};
+
+test('signals and enums are normalized, and the model never supplies the score', () => {
+  const core = shapeCore({ ...VALID, signals: { ...VALID.signals, knowledge: ' Detailed ' }, category_visibility: 'YES ', visibility_score: 99 });
+  assert.equal(core.signals.knowledge, 'detailed');
   assert.equal(core.category_visibility, 'yes');
-  assert.equal(shapeCore({ visibility_score: '42.6' }).visibility_score, 43);
+  assert.equal('visibility_score' in core, false);
 });
 
-test('a missing score is an error, not a silent zero', () => {
+test('a missing or invalid signal is an error, never a guess', () => {
   assert.throws(() => shapeCore({ one_line_summary: 'hi' }), TypeError);
   assert.throws(() => shapeCore(null), TypeError);
+  assert.throws(() => shapeCore({ ...VALID, signals: { ...VALID.signals, knowledge: 'lots' } }), TypeError);
+  assert.throws(() => shapeCore({ ...VALID, signals: { ...VALID.signals, consistency: undefined } }), TypeError);
+  assert.throws(() => shapeCore({ ...VALID, category_visibility: 'maybe' }), TypeError);
+  assert.throws(() => shapeCore({ ...VALID, sentiment: undefined }), TypeError);
 });
 
 test('placeholder text becomes null and long text is cut', () => {
-  const core = shapeCore({ visibility_score: 50, brand_confusion: 'null', unknown_reason: 'N/A', one_line_summary: 'x'.repeat(5000) });
+  const core = shapeCore({ ...VALID, brand_confusion: 'null', unknown_reason: 'N/A', one_line_summary: 'x'.repeat(5000) });
   assert.equal(core.brand_confusion, null);
   assert.equal(core.unknown_reason, null);
   assert.ok(core.one_line_summary.length <= 300);
-  assert.equal(core.category_visibility, 'sometimes');
+});
+
+test('the report is scored by the rubric and stamped with its date', () => {
+  const data = buildReportData({
+    core: shapeCore(VALID),
+    premium: {},
+    answers: ['a', null],
+    urls: ['https://a.example/x', 'https://www.a.example/y', 'https://b.example/'],
+    now: new Date('2026-12-07T12:00:00Z'),
+  });
+  // basic 16 + sometimes 12 + 50% positive 10 + 2 distinct sites 5 + high 20
+  assert.equal(data.visibility_score, 63);
+  // the gap is 37 points; potential wins back half of it, rounded
+  assert.equal(data.potential_score, 82);
+  assert.equal(data.is_unknown, false);
+  assert.equal(data.generated_at, '2026-12-07T12:00:00.000Z');
+  assert.match(data.raw_responses[1], /failed/);
 });
 
 test('improvement fields tolerate missing or wrong types', () => {

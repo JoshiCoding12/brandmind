@@ -1,6 +1,9 @@
 // Sample report for a FICTIONAL brand. It uses exactly the same data shape a
 // real scan produces, and is rendered by the same report renderer. It is
 // always labelled as a sample in the UI, and its links are not clickable.
+// Like a real scan, its score is calculated from the signals by the rubric.
+
+import { withScore } from '../shared/score.js';
 
 export const SAMPLE_REPORT = Object.freeze({
   id: 'sample',
@@ -9,10 +12,13 @@ export const SAMPLE_REPORT = Object.freeze({
   industry: 'Specialty coffee',
   ts: Date.UTC(2026, 11, 7, 15, 30),
   unlocked: true,
-  data: {
-    visibility_score: 64,
-    potential_score: 83,
-    is_unknown: false,
+  data: withScore({
+    signals: {
+      knowledge: 'basic',
+      knowledge_reason: 'AI knows you are a light-roast specialty roaster with a café in Portland, but has few details beyond that.',
+      consistency: 'high',
+      consistency_reason: 'The answers agree on what you sell and where you are; the one slip is a mix-up with a similarly named café.',
+    },
     unknown_reason: null,
     top_association: 'Light-roast specialist',
     one_line_summary: 'AI sees Fernhollow as a respected local roaster, but rarely brings it up when people ask where to buy specialty coffee beyond Portland.',
@@ -62,5 +68,5 @@ export const SAMPLE_REPORT = Object.freeze({
       'https://www.yelp.com/biz/fernhollow-coffee-roasters-portland',
       'https://www.google.com/maps/search/fernhollow+coffee+roasters',
     ],
-  },
+  }),
 });

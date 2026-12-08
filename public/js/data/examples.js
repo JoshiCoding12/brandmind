@@ -5,6 +5,7 @@
 // is stored except which ones are hidden.
 
 import { SAMPLE_REPORT } from './sample-report.js';
+import { withScore } from '../shared/score.js';
 
 const example = (record) => Object.freeze({ ...record, example: true, sample: true, unlocked: true });
 
@@ -14,10 +15,13 @@ export const EXAMPLES = Object.freeze([
     brand: 'Tallyroot',
     industry: 'Invoicing software',
     ts: Date.UTC(2026, 11, 5, 10, 0),
-    data: {
-      visibility_score: 86,
-      potential_score: 92,
-      is_unknown: false,
+    data: withScore({
+      signals: {
+        knowledge: 'detailed',
+        knowledge_reason: 'Every answer describes what Tallyroot does, who it is for and how it works, with specific features.',
+        consistency: 'high',
+        consistency_reason: 'All eight answers describe you the same way: invoicing for freelancers and small studios.',
+      },
       unknown_reason: null,
       top_association: 'Freelancer invoicing',
       one_line_summary: 'AI knows Tallyroot well and recommends it by name when freelancers ask how to send invoices and get paid faster.',
@@ -67,7 +71,7 @@ export const EXAMPLES = Object.freeze([
         'https://www.capterra.com/p/tallyroot',
         'https://www.producthunt.com/products/tallyroot',
       ],
-    },
+    }),
   }),
 
   example({ ...SAMPLE_REPORT, id: 'example-fernhollow' }),
@@ -77,10 +81,13 @@ export const EXAMPLES = Object.freeze([
     brand: 'Marrowbay Dental',
     industry: 'Family dentistry',
     ts: Date.UTC(2026, 11, 3, 16, 45),
-    data: {
-      visibility_score: 43,
-      potential_score: 71,
-      is_unknown: false,
+    data: withScore({
+      signals: {
+        knowledge: 'basic',
+        knowledge_reason: 'AI can confirm you are a family dental practice in Tacoma with good reviews, but knows little about your services.',
+        consistency: 'medium',
+        consistency_reason: 'The answers agree on the basics, but several are too vague to confirm details like the services you offer.',
+      },
       unknown_reason: null,
       top_association: 'Neighborhood family dentist',
       one_line_summary: 'AI knows Marrowbay Dental exists and describes it kindly, but it does not suggest you when people ask for a dentist in Tacoma.',
@@ -129,7 +136,7 @@ export const EXAMPLES = Object.freeze([
         'https://www.google.com/maps/search/marrowbay+dental+tacoma',
         'https://www.yelp.com/biz/marrowbay-dental-tacoma',
       ],
-    },
+    }),
   }),
 
   example({
@@ -137,10 +144,13 @@ export const EXAMPLES = Object.freeze([
     brand: 'Brackenford Plumbing',
     industry: 'Residential plumbing',
     ts: Date.UTC(2026, 10, 28, 9, 15),
-    data: {
-      visibility_score: 17,
-      potential_score: 58,
-      is_unknown: true,
+    data: withScore({
+      signals: {
+        knowledge: 'thin',
+        knowledge_reason: 'AI could confirm the business name and that you are a plumber, but found nothing else to say about you.',
+        consistency: 'low',
+        consistency_reason: 'With so little to go on, the answers fall back on general advice and cannot give a consistent picture of you.',
+      },
       unknown_reason: 'AI found almost nothing written about Brackenford Plumbing: no detailed website content and no reviews it could cite.',
       top_association: 'Not enough information',
       one_line_summary: 'AI cannot yet describe Brackenford Plumbing, so it answers questions about you with general advice about choosing a plumber.',
@@ -185,7 +195,7 @@ export const EXAMPLES = Object.freeze([
         'No sources found that describe this business in detail. Three adjectives cannot be given with confidence.',
       ],
       associated_websites: [],
-    },
+    }),
   }),
 ]);
 

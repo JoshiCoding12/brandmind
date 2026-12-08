@@ -2,6 +2,13 @@
 // cost. It exists for local development, tests and demos of the progress UI.
 // Every answer says it is mock data, and the report is flagged `mock: true` so
 // the report page labels it as a test scan.
+//
+// With SCAN_MOCK_FLAKY=1 (dev server: --flaky) the first attempt at two of the
+// questions fails like a timeout would, so the retry path can be watched too.
+
+import { UpstreamError } from './openai.mjs';
+
+const FLAKY_QUESTIONS = new Set([2, 5]);
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -12,8 +19,11 @@ function seed(text) {
   return n;
 }
 
-export async function mockAnswer(question, brand, industry, { delay = true } = {}) {
+export async function mockAnswer(question, brand, industry, { delay = true, attempt = 0, flaky = false } = {}) {
   if (delay) await sleep(400 + ((seed(brand) + question.index * 137) % 1400));
+  if (flaky && attempt === 0 && FLAKY_QUESTIONS.has(question.index)) {
+    throw new UpstreamError('Simulated timeout (mock mode)', { timeout: true, retryable: true });
+  }
   const kind = question.kind === 'search' ? 'with live web search' : 'from model knowledge only';
   return {
     text: `Mock answer (no AI was called). In a live scan this question is answered ${kind}. `
@@ -25,18 +35,22 @@ export async function mockAnswer(question, brand, industry, { delay = true } = {
 /** Raw analysis objects shaped like the model's output, so they go through the same sanitizer. */
 export async function mockAnalysis(brand, industry, { delay = true } = {}) {
   if (delay) await sleep(1200);
-  const score = 38 + (seed(brand) % 41);
+  const n = seed(brand);
   const note = 'This is mock data from a local test scan. No AI was called.';
+  // Signals, not a score: the score is calculated from these with the real rubric.
   const core = {
-    visibility_score: score,
-    potential_score: Math.min(95, score + 24),
-    is_unknown: false,
+    signals: {
+      knowledge: ['basic', 'detailed', 'thin'][n % 3],
+      knowledge_reason: 'Mock rating: a live scan explains how much the eight answers know about you.',
+      consistency: ['medium', 'high', 'low'][Math.floor(n / 3) % 3],
+      consistency_reason: 'Mock rating: a live scan explains whether the answers agree with each other.',
+    },
     unknown_reason: null,
     top_association: `${industry} (mock)`,
     one_line_summary: `A mock read of how AI might describe ${brand}. ${note}`,
     cold_intro: `${brand} is a ${industry} business. (Mock introduction for testing.)`,
     best_quote: 'Mock answer (no AI was called).',
-    score_meaning: `${note} A live scan explains here what the score means for your business day to day.`,
+    score_meaning: `${note} A live scan explains here what this level of visibility means for your business day to day.`,
     sentiment: { positive: 52, neutral: 39, negative: 9 },
     sentiment_meaning: `${note} A live scan explains the tone AI uses about you.`,
     category_visibility: 'sometimes',

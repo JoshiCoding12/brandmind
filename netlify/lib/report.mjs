@@ -1,17 +1,17 @@
 // Turns raw model JSON into the report shape the browser renders. The model is
 // treated like any other untrusted input: every field is type-checked, clamped
 // and length-limited here, so a malformed answer can't break the page.
+//
+// The score is not read from the model. buildReportData calculates it from the
+// signals with the shared rubric in public/js/shared/score.js.
+
+import { CONSISTENCY_LEVELS, KNOWLEDGE_LEVELS, withScore } from '../../public/js/shared/score.js';
 
 const text = (value, max = 700) => {
   if (value == null) return null;
   const s = String(value).trim();
   if (!s || /^(null|none|n\/a|undefined)$/i.test(s)) return null;
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
-};
-
-const int = (value, min, max, fallback) => {
-  const n = Math.round(Number(value));
-  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 };
 
 const bool = (value) => value === true || value === 'true';
@@ -34,14 +34,27 @@ export function normalizeSentiment(raw) {
 
 const VISIBILITY = new Set(['yes', 'no', 'sometimes']);
 
+const level = (value) => String(value ?? '').toLowerCase().trim();
+
+/**
+ * Throws TypeError if a field the score depends on is missing or invalid, so
+ * the caller can ask the model again instead of scoring a guess.
+ */
 export function shapeCore(raw) {
-  const score = int(raw?.visibility_score, 0, 100, null);
-  if (score == null) throw new TypeError('Analysis has no visibility_score');
-  const visibility = String(raw?.category_visibility ?? '').toLowerCase().trim();
+  const knowledge = level(raw?.signals?.knowledge);
+  const consistency = level(raw?.signals?.consistency);
+  const visibility = level(raw?.category_visibility);
+  if (!KNOWLEDGE_LEVELS.includes(knowledge)) throw new TypeError('Analysis has no valid knowledge signal');
+  if (!CONSISTENCY_LEVELS.includes(consistency)) throw new TypeError('Analysis has no valid consistency signal');
+  if (!VISIBILITY.has(visibility)) throw new TypeError('Analysis has no valid category_visibility');
+  if (!raw?.sentiment || typeof raw.sentiment !== 'object') throw new TypeError('Analysis has no sentiment');
   return {
-    visibility_score: score,
-    potential_score: Math.max(score, int(raw?.potential_score, 0, 100, score)),
-    is_unknown: bool(raw?.is_unknown),
+    signals: {
+      knowledge,
+      knowledge_reason: text(raw.signals.knowledge_reason, 300),
+      consistency,
+      consistency_reason: text(raw.signals.consistency_reason, 300),
+    },
     unknown_reason: text(raw?.unknown_reason, 300),
     top_association: text(raw?.top_association, 80),
     one_line_summary: text(raw?.one_line_summary, 300),
@@ -50,7 +63,7 @@ export function shapeCore(raw) {
     score_meaning: text(raw?.score_meaning),
     sentiment: normalizeSentiment(raw?.sentiment),
     sentiment_meaning: text(raw?.sentiment_meaning),
-    category_visibility: VISIBILITY.has(visibility) ? visibility : 'sometimes',
+    category_visibility: visibility,
     category_visibility_detail: text(raw?.category_visibility_detail, 400),
     category_visibility_meaning: text(raw?.category_visibility_meaning, 400),
     brand_confusion: text(raw?.brand_confusion, 80),
@@ -81,12 +94,14 @@ export function shapePremium(raw) {
   };
 }
 
-export function buildReportData({ core, premium, answers, urls, mock = false }) {
-  return {
+/** The finished report: sanitized fields, the answers, cited sites, and the rubric score. */
+export function buildReportData({ core, premium, answers, urls, mock = false, now = new Date() }) {
+  return withScore({
     ...premium,
     ...core,
     raw_responses: answers.map((a) => a ?? 'No answer: this question failed during the scan.'),
     associated_websites: urls.slice(0, 8),
+    generated_at: now.toISOString(),
     ...(mock ? { mock: true } : {}),
-  };
+  });
 }

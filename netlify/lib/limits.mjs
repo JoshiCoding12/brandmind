@@ -17,34 +17,15 @@
 
 import { createHash } from 'node:crypto';
 import { env, envInt, HttpError } from './http.mjs';
+import { namedStore } from './store.mjs';
 import { signingSecret } from './token.mjs';
 
 export const MAX_TOKEN_USES = 3;
 
-// ---- Store: Netlify Blobs in production, memory for local dev and tests -------
-const memory = new Map();
-const memoryStore = {
-  async get(key) { return memory.has(key) ? JSON.parse(memory.get(key)) : null; },
-  async setJSON(key, value) { memory.set(key, JSON.stringify(value)); },
-};
-
-let blobStore;
-async function store() {
-  if (env('SCAN_STORE') === 'memory') return memoryStore;
-  if (!blobStore) {
-    const { getStore } = await import('@netlify/blobs');
-    blobStore = getStore({ name: 'scan-limits', consistency: 'strong' });
-  }
-  return blobStore;
-}
-
-/** Tests only: forget every count held in memory. */
-export function resetMemoryStore() { memory.clear(); }
-
 async function withStore(fn) {
   let s;
   try {
-    s = await store();
+    s = await namedStore('scan-limits');
     return await fn(s);
   } catch (err) {
     if (err instanceof HttpError) throw err;

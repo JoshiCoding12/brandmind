@@ -104,12 +104,12 @@
           <li class="flow__step">
             <p class="flow__where"><span class="badge badge--ink">Netlify Function</span><code class="flow__path">/api/scan/answers</code></p>
             <h3 class="flow__title">Guard the door</h3>
-            <p>Checks the request comes from the site, fits the size limit, and is within the visitor's and the site's daily budget.</p>
+            <p>Checks the request comes from the site and fits the size limit. A brand scanned in the last 24 hours is answered from the shared cache; otherwise the scan must fit the visitor's and the site's daily budget.</p>
           </li>
           <li class="flow__step">
             <p class="flow__where"><span class="badge badge--accent">OpenAI Responses API</span></p>
             <h3 class="flow__title">Ask eight questions at once</h3>
-            <p>Four use the live web search tool and four test what the model already knows. Each answer streams back to the scan screen as it lands.</p>
+            <p>Four use the live web search tool and four test what the model already knows. Failed calls are retried with backoff, and each answer streams back to the scan screen as it lands.</p>
           </li>
           <li class="flow__step">
             <p class="flow__where"><span class="badge">Signed token</span></p>
@@ -119,12 +119,12 @@
           <li class="flow__step">
             <p class="flow__where"><span class="badge badge--ink">Netlify Function</span><code class="flow__path">/api/scan/analyze</code></p>
             <h3 class="flow__title">Analyze in parallel</h3>
-            <p>Two analysis calls run side by side and return JSON: one for the score and perception, one for the improvement plan.</p>
+            <p>Two analysis calls run side by side, each held to a strict JSON schema: one rates the signals behind the score, one writes the improvement plan.</p>
           </li>
           <li class="flow__step">
             <p class="flow__where"><span class="badge">Browser</span></p>
-            <h3 class="flow__title">Check, render, save</h3>
-            <p>The server type-checks and clamps every field first. The page renders it as plain text and saves the report in the browser.</p>
+            <h3 class="flow__title">Check, score, render, save</h3>
+            <p>The server validates every field and calculates the score from the signals with a fixed rubric. The page renders it as plain text and saves the report in the browser.</p>
           </li>
         </ol>
       </div>
@@ -157,7 +157,7 @@
           <li class="decision card">
             <i data-icon="database"></i>
             <h3>AI output is untrusted input</h3>
-            <p>Model JSON is type-checked, clamped and length-limited before it reaches the page, then rendered as text, never HTML. A missing score is an error, never a made-up zero.</p>
+            <p>Model JSON is type-checked, clamped and length-limited before it reaches the page, then rendered as text, never HTML. A reply with a missing signal is asked for again, never filled in with a guess.</p>
           </li>
           <li class="decision card">
             <i data-icon="type"></i>
@@ -168,6 +168,21 @@
             <i data-icon="gauge"></i>
             <h3>Honest progress and failure</h3>
             <p>The scan screen shows real progress. If one or two questions fail the scan carries on; if more fail, you get a clear message instead of a guess.</p>
+          </li>
+          <li class="decision card">
+            <i data-icon="listChecks"></i>
+            <h3>A score you can explain</h3>
+            <p>The model never picks the number. It rates a few labelled signals, and fixed points in one shared file add them up. Every report shows the breakdown, and the same signals always give the same score.</p>
+          </li>
+          <li class="decision card">
+            <i data-icon="refresh"></i>
+            <h3>Retries inside a time budget</h3>
+            <p>Timeouts, rate limits and server errors are retried with exponential backoff and jitter, honouring Retry-After, but never past the stage's deadline. Replies must match a strict schema, and one that fails validation is asked for once more.</p>
+          </li>
+          <li class="decision card">
+            <i data-icon="clock"></i>
+            <h3>Pay once per brand per day</h3>
+            <p>Finished reports are cached on the server for 24 hours, so a repeat scan of the same brand is instant, free, and doesn't use a free scan. Failed or partial reports are never cached.</p>
           </li>
         </ul>
       </div>
@@ -183,8 +198,8 @@
         </div>
         <dl class="stack">
           <div><dt>Front end</dt><dd>HTML, CSS and JavaScript modules. A tiny DOM helper renders all AI text as text nodes.</dd></div>
-          <div><dt>Back end</dt><dd>Netlify Functions on Node 22, with Netlify's rate limiter and Netlify Blobs for daily budgets.</dd></div>
-          <div><dt>AI</dt><dd>OpenAI Responses API through plain fetch, the web search tool, hard timeouts, and models set by environment variable.</dd></div>
+          <div><dt>Back end</dt><dd>Netlify Functions on Node 22, with Netlify's rate limiter, and Netlify Blobs for daily budgets and the shared result cache.</dd></div>
+          <div><dt>AI</dt><dd>OpenAI Responses API through plain fetch: the web search tool, strict JSON schemas, retries with backoff, hard timeouts, and models set by environment variable.</dd></div>
           <div><dt>Quality</dt><dd>Automated tests with Node's built-in test runner, a mock mode for free local testing, and keyboard and screen-reader support.</dd></div>
         </dl>
       </div>
@@ -198,9 +213,9 @@
           <h2 class="h2" id="roadmap-title">What's being built next.</h2>
         </div>
         <ol class="roadmap" role="list">
-          <li><span class="roadmap__num mono">01</span><div><h3>Retries and strict schemas</h3><p>Automatic retries with backoff, and JSON schemas the model must follow exactly.</p></div></li>
-          <li><span class="roadmap__num mono">02</span><div><h3>A shared result cache</h3><p>Repeat scans of the same brand within a day served from the server, at no cost.</p></div></li>
-          <li><span class="roadmap__num mono">03</span><div><h3>An explainable score</h3><p>A score built from named signals with published weights, so every point can be explained.</p></div></li>
+          <li><span class="roadmap__num mono">01</span><div><h3>An evaluation set</h3><p>A fixed set of brands with known answers, re-scored on every prompt or model change to catch regressions before they ship.</p></div></li>
+          <li><span class="roadmap__num mono">02</span><div><h3>Progress over time</h3><p>Re-scan after each fix and chart how every signal in the score moves.</p></div></li>
+          <li><span class="roadmap__num mono">03</span><div><h3>Shareable report links</h3><p>A read-only link to a report stored on the server, for sharing with a team or an agency.</p></div></li>
           <li><span class="roadmap__num mono">04</span><div><h3>Server-side payments</h3><p>Paid features released by the server after payment, never unlocked in the browser.</p></div></li>
         </ol>
       </div>

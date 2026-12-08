@@ -15,7 +15,7 @@ body {
 
 .site-header, .site-footer, .skip-link, .report-toc, .report-actions,
 .breadcrumb, .competitor, .toast, .sample-note a, .teaser__more,
-.report-chips, .guide, .glance__link, .next__step .btn { display: none !important; }
+.report-chips, .guide, .glance__link, .summary__how, .next__step .btn { display: none !important; }
 
 .report-page { padding: 0; }
 .container { max-width: none; padding: 0; }
@@ -26,7 +26,7 @@ body {
 .report-head__row { margin-top: 0; }
 .report-head .h1 { font-size: 26pt; }
 
-.card, .summary, .callout, .tip, .quote-card, .checklist li, .disclosure,
+.card, .summary, .callout, .tip, .quote-card, .checklist li, .disclosure, .breakdown__row,
 .site-list__item, .metric-card, .name-row, .audience, .fact { break-inside: avoid; }
 .card, .unlock { box-shadow: none !important; }
 

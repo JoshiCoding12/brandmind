@@ -85,6 +85,7 @@ const run = {
   progressbar: $('.progress'),
   qlist: $('#qlist'),
   gatherDetail: $('#gather-detail'),
+  analyzeDetail: $('#analyze-detail'),
   error: $('#run-error'),
   errorTitle: $('#run-error-title'),
   errorMsg: $('#run-error-msg'),
@@ -135,6 +136,8 @@ function stopTimers() {
   timers = [];
 }
 
+const ANALYZE_DETAIL = $('#analyze-detail').textContent;
+
 function enterRunView({ brand, industry }) {
   $$('[data-landing]').forEach((el) => { el.hidden = true; });
   run.section.hidden = false;
@@ -147,6 +150,7 @@ function enterRunView({ brand, industry }) {
     $(`.pipeline__step[data-step="${s}"]`).classList.remove('is-failed');
   });
   run.gatherDetail.textContent = '0 of 8 answered';
+  run.analyzeDetail.textContent = ANALYZE_DETAIL;
   renderQuestionList(brand, industry);
   setProgress(2);
   document.title = `Scanning ${displayBrand(brand)} | BrandMind`;
@@ -200,7 +204,22 @@ function showRunError(err) {
 }
 
 let answered = 0;
+const retrying = new Set();
+
+const gatherText = () => `${answered} of 8 answered${retrying.size ? ` · retrying ${retrying.size}` : ''}`;
+
 function onEvent(event) {
+  if (event.type === 'step' && event.status === 'retrying') {
+    // The step keeps its spinner; the detail line says why it's taking longer.
+    if (event.step === 'analyze') run.analyzeDetail.textContent = "The first try didn't finish, so the analysis is running once more";
+    return;
+  }
+  if (event.type === 'cached') {
+    ['prepare', 'gather', 'analyze', 'report'].forEach((s) => setStep(s, 'done'));
+    run.gatherDetail.textContent = "This brand was scanned in the last 24 hours, so that report was reused. It didn't use one of your free scans.";
+    setProgress(100);
+    return;
+  }
   if (event.type === 'step') {
     setStep(event.step, event.status);
     if (event.step === 'prepare' && event.status === 'done') setProgress(6);
@@ -210,19 +229,27 @@ function onEvent(event) {
   }
   if (event.type === 'answer') {
     const item = $(`.qlist__item[data-index="${event.index}"] .status`, run.qlist);
-    item?.classList.add(event.status === 'done' ? 'is-done' : 'is-failed');
-    if (event.status === 'failed') item?.replaceChildren(icon('x'));
-    if (event.status === 'done') {
-      answered += 1;
-      run.gatherDetail.textContent = `${answered} of 8 answered`;
-      setProgress(6 + answered * 9);
+    if (event.status === 'retrying') {
+      retrying.add(event.index);
+      item?.classList.add('is-retrying');
+    } else {
+      retrying.delete(event.index);
+      item?.classList.remove('is-retrying');
+      item?.classList.add(event.status === 'done' ? 'is-done' : 'is-failed');
+      if (event.status === 'failed') item?.replaceChildren(icon('x'));
+      if (event.status === 'done') {
+        answered += 1;
+        setProgress(6 + answered * 9);
+      }
     }
+    run.gatherDetail.textContent = gatherText();
   }
 }
 
 async function startScan(scan) {
   lastScan = scan;
   answered = 0;
+  retrying.clear();
   enterRunView(scan);
   try {
     let data = getCachedScan(scan.brand, scan.industry);
