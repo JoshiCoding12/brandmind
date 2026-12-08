@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BrandMind logo</title>
+<!-- The BrandMind logo. The mark is a lowercase "b" drawn as a speech bubble:
+     the bowl is the bubble, its one sharp corner (bottom left) is the tail,
+     the dot is the AI's eye looking out, and the two waves are it speaking.
+     ?v=mark draws the tile at ?size px; ?v=lockup draws mark + wordmark. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600&display=block">
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  .lockup { display: flex; align-items: center; justify-content: center; gap: 0.32em; width: 100vw; height: 100vh; box-sizing: border-box; background: #F7F6F2;
+    font: 600 300px/1 Newsreader, Georgia, serif; font-optical-sizing: auto; letter-spacing: -0.005em; color: #0E0F11; }
+  .lockup svg { width: 1.08em; height: 1.08em; }
+  .lockup.dark { background: #0E0F11; color: #F7F6F2; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<template id="mark">
+  <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><rect width="512" height="512" rx="116" fill="#2B4BEE"/><g transform="translate(-65 1)"><path fill="#FFFFFF" fill-rule="evenodd" d="M136 134a30 30 0 0 1 60 0v114.6A116 116 0 1 1 300 416H136Z M356 300a56 56 0 1 0-112 0a56 56 0 1 0 112 0Z"/><circle class="mark__eye" cx="314" cy="286" r="22" fill="#0E0F11"/><g fill="none" stroke="#FFFFFF" stroke-linecap="round"><path class="mark__wave mark__wave--1" stroke-width="26" d="M350.1 145.9A162 162 0 0 1 454.1 249.9"/><path class="mark__wave mark__wave--2" stroke-width="20" opacity=".45" d="M363.7 104.1A206 206 0 0 1 495.9 236.3"/></g></g></svg>
+</template>
+<script>
+  const q = new URLSearchParams(location.search);
+  const mark = () => document.getElementById('mark').content.firstElementChild.cloneNode(true);
+  if (q.get('v') === 'lockup') {
+    const box = document.createElement('div');
+    box.className = `lockup${q.has('dark') ? ' dark' : ''}`;
+    const m = mark();
+    box.append(m, 'BrandMind');
+    document.body.append(box);
+  } else {
+    const m = mark();
+    const size = Number(q.get('size')) || 2048;
+    m.setAttribute('width', size); m.setAttribute('height', size);
+    document.body.append(m);
+  }
+</script>
+</body>
+</html>

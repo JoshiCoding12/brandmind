@@ -143,6 +143,7 @@ function enterRunView({ brand, industry }) {
   $$('[data-landing]').forEach((el) => { el.hidden = true; });
   run.section.hidden = false;
   run.error.hidden = true;
+  document.documentElement.classList.add('is-scanning');
   run.eyebrow.textContent = 'Scanning';
   run.title.textContent = displayBrand(brand);
   run.industry.textContent = industry || 'General business';
@@ -169,7 +170,8 @@ function enterRunView({ brand, industry }) {
 function exitRunView() {
   stopTimers();
   run.section.hidden = true;
-  $$('[data-landing]').forEach((el) => { el.hidden = false; });
+  document.documentElement.classList.remove('is-scanning');
+  $('[data-landing]').forEach((el) => { el.hidden = false; });
   document.title = LANDING_TITLE;
 }
 
@@ -200,6 +202,7 @@ function showRunError(err) {
   run.retry.hidden = noRetry;
   $('#run-sample').className = `btn ${noRetry ? 'btn-primary' : 'btn-secondary'}`;
   run.error.hidden = false;
+  document.documentElement.classList.remove('is-scanning');
   run.error.scrollIntoView({ behavior: 'smooth', block: 'center' });
   document.title = 'Scan stopped | BrandMind';
 }

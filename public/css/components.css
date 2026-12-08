@@ -23,12 +23,30 @@
   gap: 10px;
   color: var(--ink);
   text-decoration: none;
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
   font-weight: 600;
-  font-size: var(--fs-16);
-  letter-spacing: -0.02em;
+  font-size: 1.1875rem;
+  letter-spacing: -0.01em;
 }
 .brand:hover { color: var(--ink); }
-.brand__mark { width: 24px; height: 24px; }
+.brand__mark { width: 28px; height: 28px; flex: none; }
+
+/* The mark comes alive: hovering the logo sends a wave out and the eye looks
+   up, and while a scan runs the waves keep pulsing: the AI is talking. */
+.brand__mark .mark__eye { transition: transform 240ms ease-out; }
+.brand:hover .mark__eye, .brand:focus-visible .mark__eye { transform: translate(8px, -8px); }
+.brand:hover .mark__wave--1, .brand:focus-visible .mark__wave--1 { animation: mark-wave-1 900ms ease-out; }
+.brand:hover .mark__wave--2, .brand:focus-visible .mark__wave--2 { animation: mark-wave-2 900ms ease-out; }
+.is-scanning .brand__mark .mark__wave--1 { animation: mark-wave-1 1.4s ease-in-out infinite; }
+.is-scanning .brand__mark .mark__wave--2 { animation: mark-wave-2 1.4s ease-in-out infinite; }
+.is-scanning .brand__mark .mark__eye { animation: mark-eye 2.8s ease-in-out infinite; }
+@keyframes mark-wave-1 { 0% { opacity: 0.15; } 35%, 100% { opacity: 1; } }
+@keyframes mark-wave-2 { 0%, 25% { opacity: 0; } 65% { opacity: 0.9; } 100% { opacity: 0.45; } }
+@keyframes mark-eye { 0%, 100% { transform: translate(8px, -8px); } 50% { transform: translate(-6px, 4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .brand__mark .mark__eye, .brand__mark .mark__wave { animation: none !important; transition: none; }
+}
 
 .site-nav { display: flex; align-items: center; gap: var(--s-1); }
 .site-nav a {
