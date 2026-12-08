@@ -115,7 +115,9 @@ function renderQuestionList(brand, industry) {
   mount(run.qlist, questions.map((q) => h('li', { class: 'qlist__item', dataset: { index: String(q.index) } },
     h('span', { class: 'status status--sm' }, icon('check')),
     h('span', { class: 'qlist__label' }, q.label),
-    h('span', { class: `badge ${q.kind === 'search' ? 'badge--accent' : ''}` }, KIND_LABEL[q.kind]))));
+    h('span', { class: `badge qlist__kind ${q.kind === 'search' ? 'badge--accent' : ''}` },
+      h('span', { class: 'qlist__kind-long' }, KIND_LABEL[q.kind]),
+      h('span', { class: 'qlist__kind-short', 'aria-hidden': 'true' }, q.kind === 'search' ? 'Web' : 'Model')))));
 }
 
 function startFacts() {

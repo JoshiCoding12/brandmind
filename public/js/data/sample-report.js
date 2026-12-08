@@ -1,6 +1,6 @@
 // Sample report for a FICTIONAL brand. It uses exactly the same data shape a
 // real scan produces, and is rendered by the same report renderer. It is
-// always labelled as a sample in the UI, and its links are not clickable.
+// always labelled as an example in the UI, and its links are not clickable.
 // Like a real scan, its score is calculated from the signals by the rubric.
 
 import { withScore } from '../shared/score.js';

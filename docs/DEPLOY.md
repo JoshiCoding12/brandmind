@@ -37,14 +37,14 @@ Make the random strings with:
 node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 ```
 
-Everything else is optional; see the configuration table in the [README](../README.md#configuration). Without `OPENAI_API_KEY` the site still deploys and works: scans show a friendly "switched off" message and point to the sample report.
+Everything else is optional; see the configuration table in the [README](../README.md#configuration). Without `OPENAI_API_KEY` the site still deploys and works: scans show a friendly "switched off" message and point to the example report.
 
 ## 4. Deploy and check
 
 Trigger a deploy, then:
 
 - Open the site and run one real scan. Watch **Logs → Functions** for `scan-answers` and `scan-analyze`.
-- Open the sample report and the saved-reports page.
+- Open the example report (click through all four tabs) and the saved-reports page.
 - Check the response headers in DevTools (Network → the page → Headers). You should see `Content-Security-Policy` and `Strict-Transport-Security`.
 
 ## 5. Connect a custom domain
@@ -75,4 +75,4 @@ Nothing in the code needs to change for a new domain. The functions accept scans
 
 ## Updating the screenshots
 
-The README images in `docs/screenshots` are generated. Start the site (`npm run dev:mock`) and the original (`node scripts/dev-server.mjs legacy 5501`), then run `npm run screenshots`.
+The README images in `docs/screenshots` are generated. Start the site (`npm run dev:mock`) and the original (`node scripts/dev-server.mjs legacy 5501`), then run `npm run screenshots`. To refresh only the new design, run `npm run screenshots -- after` (the original isn't needed then).

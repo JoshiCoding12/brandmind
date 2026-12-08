@@ -6,6 +6,8 @@
 //   npm run dev:mock                                  (the site, port 5173)
 //   node scripts/dev-server.mjs legacy 5501           (the original, port 5501)
 // then: npm run screenshots
+// Only some? Pass part of a file name: npm run screenshots -- after
+// (that one doesn't need the original running).
 // Set CHROME_PATH if Chrome isn't in its usual place.
 
 import { spawn } from 'node:child_process';
@@ -77,13 +79,20 @@ const shots = [
   { name: 'before-home-mobile.png', url: 'http://localhost:5501/', device: MOBILE },
   { name: 'after-home-mobile.png', url: 'http://localhost:5173/', device: MOBILE },
   { name: 'after-report-desktop.png', url: 'http://localhost:5173/report.html?sample=1', device: DESKTOP },
-  { name: 'after-score-breakdown.png', url: 'http://localhost:5173/report.html?sample=1', device: DESKTOP, clip: sectionClip('#score', '#score .section-note') },
+  // #score opens the "How it's scored" tab at the breakdown.
+  { name: 'after-score-breakdown.png', url: 'http://localhost:5173/report.html?sample=1#score', device: DESKTOP, clip: sectionClip('#score', '#score .section-note') },
   { name: 'after-report-mobile.png', url: 'http://localhost:5173/report.html?sample=1', device: MOBILE },
 ];
 
-for (const shot of shots) {
+const only = process.argv[2];
+for (const shot of shots.filter((s) => !only || s.name.includes(only))) {
   await send('Emulation.setDeviceMetricsOverride', shot.device);
-  const loaded = once('Page.loadEventFired');
+  // Go through a blank page: a URL that differs from the last one only by its
+  // #hash would be a same-document navigation, with no load event to wait for.
+  let loaded = once('Page.loadEventFired');
+  await send('Page.navigate', { url: 'about:blank' });
+  await loaded;
+  loaded = once('Page.loadEventFired');
   await send('Page.navigate', { url: shot.url });
   await loaded;
   await sleep(1500); // fonts, module scripts and the first render

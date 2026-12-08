@@ -10,7 +10,7 @@ BrandMind asks AI eight questions about a business, four of them with live web s
 Built by **Joshua Lujan**, AI integration and automation developer.
 <!-- TODO: add links, e.g. [LinkedIn](https://…) · [Portfolio](https://…) -->
 
-![The BrandMind home page, with a live preview of the sample report](docs/screenshots/after-home-desktop.png)
+![The BrandMind home page, with a live preview of an example report](docs/screenshots/after-home-desktop.png)
 
 ---
 
@@ -35,7 +35,7 @@ BrandMind started as a single 3,661-line HTML file. It called OpenAI straight fr
 
 | Before | After |
 |---|---|
-| ![The original: dark theme, gradients and glow effects](docs/screenshots/before-home-desktop.png) | ![The rebuild: a light, editorial design with a live sample report](docs/screenshots/after-home-desktop.png) |
+| ![The original: dark theme, gradients and glow effects](docs/screenshots/before-home-desktop.png) | ![The rebuild: a light, editorial design with a live example report](docs/screenshots/after-home-desktop.png) |
 
 <p>
   <img src="docs/screenshots/before-home-mobile.png" width="270" alt="The original on a phone: the header overflows the screen and the navigation links are gone">
@@ -75,19 +75,16 @@ Eight questions, asked in parallel. Four use OpenAI's web search tool to see wha
 | 7 | How does *{brand}* come across? | Model knowledge |
 | 8 | How do AI's sources portray *{brand}*? | Model knowledge |
 
-The report then covers:
-- The visibility score, with a line-by-line breakdown and a realistic potential.
-- An "at a glance" summary.
-- How AI would introduce you to a stranger.
-- Sentiment.
-- Whether AI recommends you in your category.
-- Competitor confusion.
-- The websites AI cited.
-- A prioritized improvement plan.
-- How AI presents you to beginners and to experts.
-- All eight raw answers, word for word.
+The report is split into four tabs, so a first-time reader gets the answer on one screen and can go deeper only if they want to:
 
-Reports are saved in the browser and can be downloaded as a PDF through a print stylesheet.
+| Tab | What it answers | What's in it |
+|---|---|---|
+| **Summary** | How am I doing? | The score and a realistic potential, a one-sentence verdict, and three takeaways: what's working, what's holding you back, and your first move |
+| **What AI says** | What does AI think of me? | How AI would introduce you to a stranger, its most revealing quote, sentiment, whether it recommends you in your category, competitor confusion, associations and tone, how it presents you to beginners and experts |
+| **What to fix** | What should I do? | A prioritized improvement plan with step-by-step actions, next steps, and a competitor scan |
+| **How it's scored** | Why this score? | The score, signal by signal; the websites AI cited; all eight raw answers, word for word; a plain-English glossary |
+
+Each fact appears in one place only. Reports are saved in the browser and download as a PDF through a print stylesheet that lays out all four tabs.
 
 <p align="center">
   <img src="docs/screenshots/after-score-breakdown.png" width="720" alt="The score breakdown: five signals with their points, adding up to 64 out of 100">
@@ -207,6 +204,8 @@ The realistic potential assumes you win back half the missing points on every si
 
 Framework-free on purpose: HTML, CSS and JavaScript modules with no build step. The design system is in CSS custom properties (one accent color, semantic data colors that pass WCAG AA). It respects `prefers-reduced-motion`, and it's built for keyboard and screen-reader use: labelled inputs, visible focus, real buttons and links, and live regions for scan progress.
 
+The report tabs follow the WAI-ARIA tabs pattern (arrow keys, Home and End) but are real links: every tab and section has a URL (`#fix`, `#score`), links inside the report open the right tab, and the browser's Back button steps back through the tabs a reader opened.
+
 ---
 
 ## Trade-offs and known limits
@@ -237,7 +236,7 @@ For real scans, copy `.env.example` to `.env`, add your `OPENAI_API_KEY`, and ru
 
 | Variable | Default | What it does |
 |---|---|---|
-| `OPENAI_API_KEY` | – | Required for live scans. Without it the site still works and offers the sample report. |
+| `OPENAI_API_KEY` | – | Required for live scans. Without it the site still works and offers the example report. |
 | `MODEL_SEARCH`, `MODEL_ANSWER`, `MODEL_ANALYZE` | `gpt-6-luna` | The model for each step. |
 | `PER_IP_DAILY_LIMIT` | `5` | Free scans per visitor per day. |
 | `DAILY_SCAN_LIMIT` | `100` | Scans per day for the whole site: a ceiling on daily cost. |
@@ -280,8 +279,8 @@ public/                    the website (Netlify's publish directory)
     render/                report renderer and shared display parts
     shared/                code the browser AND the functions run:
                            input validation, the eight questions, the score rubric
-    lib/                   DOM helper (text nodes only), scan client, storage, icons
-    data/                  the fictional sample and example reports
+    lib/                   DOM helper (text nodes only), scan client, storage, tabs, icons
+    data/                  the four fictional example reports
     features/              paywall and credits, off behind FLAGS.payments
 netlify/
   functions/               scan-answers (stage 1) and scan-analyze (stage 2)

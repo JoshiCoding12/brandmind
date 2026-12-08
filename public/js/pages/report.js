@@ -1,5 +1,5 @@
 import './common.js';
-import { $, $$, h, mount, countUp, toast } from '../lib/dom.js';
+import { $, $$, h, mount, countUp, toast, prefersReducedMotion } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
 import { FLAGS } from '../config.js';
 import { displayBrand, clampScore } from '../lib/format.js';
@@ -36,38 +36,49 @@ function notFound() {
       h('a', { class: 'btn btn-secondary', href: '/reports.html' }, 'View saved reports'))));
 }
 
-// ---- Section navigation with scroll-spy ---------------------------------------
-// Wide screens get a sticky sidebar; phones and tablets get a sticky bar of
-// section chips under the header (only one of the two is visible at a time).
-let spy;
-function buildNav(sections) {
-  const link = (s) => h('a', { href: `#${s.id}`, dataset: { target: s.id } }, s.dataset.nav);
-  const tocLinks = sections.map(link);
-  const chipLinks = sections.map(link);
+// ---- Tabs and in-page links ----------------------------------------------------
+// The URL hash names the open tab (#summary, #says, #fix, #scoring) or a section
+// inside one (#score, #plan, #raw...). Picking a tab or following an in-page
+// link pushes a history entry, so Back returns to where the reader was.
+let tabs = null;
 
-  const toc = h('nav', { class: 'report-toc', 'aria-label': 'Report sections' },
-    h('p', { class: 'report-toc__label' }, 'On this page'),
-    h('ul', { role: 'list' }, tocLinks.map((a) => h('li', null, a))));
-  const chipList = h('ul', { class: 'report-chips__list', role: 'list' }, chipLinks.map((a) => h('li', null, a)));
-  const chips = h('nav', { class: 'report-chips', 'aria-label': 'Jump to a section' }, chipList);
+const headerOffset = () => (document.querySelector('.site-header')?.offsetHeight ?? 0);
 
-  spy?.disconnect();
-  spy = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      const id = entry.target.id;
-      [...tocLinks, ...chipLinks].forEach((a) => a.classList.toggle('is-active', a.dataset.target === id));
-      // Keep the active chip in view without moving the page.
-      const chip = chipLinks.find((a) => a.dataset.target === id);
-      if (chip && chips.offsetParent) {
-        chipList.scrollTo({ left: chip.offsetLeft - chipList.clientWidth / 2 + chip.offsetWidth / 2, behavior: 'smooth' });
-      }
-    });
-  }, { rootMargin: '-25% 0px -65% 0px' });
-  sections.forEach((s) => spy.observe(s));
-  [tocLinks[0], chipLinks[0]].forEach((a) => a?.classList.add('is-active'));
-  return { toc, chips };
+/** Open the tab that holds `id` and bring it (or the section) into view. */
+function go(id, { push = true, focus = false, instant = false } = {}) {
+  if (!tabs) return false;
+  const target = id && document.getElementById(id);
+  const tabId = tabs.ids.includes(id) ? id : target && tabs.tabOf(target);
+  if (!tabId) return false;
+
+  const changed = tabs.current !== tabId;
+  tabs.select(tabId, { focusTab: focus });
+  if (push && location.hash !== `#${id}`) history.pushState(null, '', `#${id}`);
+
+  const behavior = instant || prefersReducedMotion() ? 'auto' : 'smooth';
+  if (tabs.ids.includes(id)) {
+    // A whole tab: start reading at its top if the reader had scrolled past it.
+    // Measured from the panel, because the sticky tab bar reports where it is
+    // stuck, not where it sits in the page.
+    const bar = $('.tabs-bar', root);
+    const panelTop = tabs.panelOf(tabId).getBoundingClientRect().top + scrollY;
+    const top = Math.max(0, panelTop - headerOffset() - bar.offsetHeight - 24);
+    if (changed && scrollY > top) scrollTo({ top, behavior });
+  } else {
+    target.scrollIntoView({ behavior, block: 'start' });
+  }
+  return true;
 }
+
+root.addEventListener('click', (e) => {
+  const link = e.target.closest('a[href^="#"]');
+  if (!link || link.closest('[role="tablist"]') || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  if (go(decodeURIComponent(link.hash.slice(1)))) e.preventDefault();
+});
+
+window.addEventListener('popstate', () => {
+  go(location.hash.slice(1) || 'summary', { push: false, instant: true });
+});
 
 // ---- Render -----------------------------------------------------------------
 function render(record, { justUnlocked = false } = {}) {
@@ -76,7 +87,7 @@ function render(record, { justUnlocked = false } = {}) {
   const score = clampScore(record.data?.visibility_score);
 
   document.title = record.sample
-    ? `${record.example ? 'Example' : 'Sample'} report: ${brand} | BrandMind`
+    ? `Example report: ${brand} | BrandMind`
     : `${brand}: ${score}/100 AI visibility | BrandMind`;
   const navKey = record.sample && !record.example ? 'sample' : 'saved';
   $(`.site-nav [data-nav="${navKey}"]`)?.setAttribute('aria-current', 'page');
@@ -96,13 +107,14 @@ function render(record, { justUnlocked = false } = {}) {
     onBundle: () => { addCredits(PRICING.bundleCredits); if (consumeCredit()) unlock(record); },
   }) : null;
 
-  const { header, body, sections } = buildReport(record, {
+  const built = buildReport(record, {
     locked,
     justUnlocked,
     actions,
     paywall,
-    onUnlock: () => $('#unlock')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+    onUnlock: () => go('unlock'),
     onPrint: () => window.print(),
+    onSelectTab: (id) => go(id, { focus: true }),
     onCompetitor: (name) => {
       setPendingScan({ brand: name, industry: record.industry, autostart: true });
       location.assign('/#scan');
@@ -110,11 +122,9 @@ function render(record, { justUnlocked = false } = {}) {
   });
 
   root.removeAttribute('aria-busy');
-  const { toc, chips } = buildNav(sections);
-  mount(root,
-    header,
-    chips,
-    h('div', { class: 'report-layout' }, toc, body));
+  tabs = built.tabs;
+  mount(root, built.header, built.body);
+  tabs.select(tabs.ids[0]);
 
   const num = $('.summary .score-big__num', root);
   if (num) countUp(num, num.dataset.count);
@@ -146,5 +156,5 @@ if (!record || !record.data) {
 } else {
   render(record);
   if (FLAGS.payments && !record.unlocked && takePendingUnlock()) unlock(record);
-  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  if (location.hash) go(decodeURIComponent(location.hash.slice(1)), { push: false, instant: true });
 }

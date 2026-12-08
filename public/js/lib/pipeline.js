@@ -31,7 +31,7 @@ async function errorFrom(res) {
   let info = {};
   try { info = (await res.json())?.error ?? {}; } catch { /* e.g. Netlify's plain-text 429 */ }
   if (res.status === 404 || info.code === 'not_configured') {
-    return new ScanError('Live scans are switched off on this deployment. The sample report shows everything a scan produces.', { code: 'unavailable' });
+    return new ScanError('Live scans are switched off on this deployment. The example report shows everything a scan produces.', { code: 'unavailable' });
   }
   if (res.status === 429) {
     return new ScanError(info.message || 'Too many scans in a short time. Please wait a minute and try again.', { code: 'rate_limited' });

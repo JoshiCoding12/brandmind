@@ -14,12 +14,12 @@ export function buildPreview(record) {
   const conf = confusionName(d.brand_confusion);
   const firstTip = d.improvement_tips?.[0];
 
-  return h('article', { class: 'preview card', 'aria-label': `Sample report for ${record.brand}` },
+  return h('article', { class: 'preview card', 'aria-label': `Example report for ${record.brand}` },
     h('header', { class: 'preview__head' },
       h('div', null,
         h('p', { class: 'preview__brand' }, record.brand),
-        h('p', { class: 'preview__meta' }, `${record.industry} · Fictional sample`)),
-      h('span', { class: 'badge badge--accent' }, icon('file'), 'Sample report')),
+        h('p', { class: 'preview__meta' }, `${record.industry} · Fictional brand`)),
+      h('span', { class: 'badge badge--accent' }, icon('file'), 'Example report')),
 
     h('div', { class: 'preview__score', 'data-tier': tier.key },
       h('div', { class: 'preview__score-row' },
@@ -51,5 +51,5 @@ export function buildPreview(record) {
         h('p', { class: 'preview__fix-title' }, firstTip.title))),
 
     h('a', { class: 'preview__link', href: '/report.html?sample=1' },
-      'Open the full sample report', icon('arrowRight')));
+      'Open the full example report', icon('arrowRight')));
 }

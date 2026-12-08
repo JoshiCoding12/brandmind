@@ -4,6 +4,7 @@
 
 import { h } from '../lib/dom.js';
 import { icon } from '../lib/icons.js';
+import { createTabs } from '../lib/tabs.js';
 import {
   displayBrand, clampScore, tierFor, visibilityStatus, confusionName,
   normalizeSentiment, uniqueSites, formatDate, pad2,
@@ -55,7 +56,7 @@ function summary(record, { locked, explained }) {
       scoreScale(score, showPotential ? potential : null),
       showPotential && h('p', { class: 'summary__potential' },
         h('span', { class: 'potential-key', 'aria-hidden': 'true' }),
-        'Realistic potential with the fixes below: ',
+        'Realistic potential after the fixes: ',
         h('strong', { class: 'mono' }, `${potential}/100`)),
       explained && h('a', { class: 'link-arrow summary__how', href: '#score' }, 'How this score is calculated', icon('arrowRight'))),
     h('div', { class: 'summary__body' },
@@ -119,21 +120,19 @@ function atAGlance(record, { locked }) {
       item('Your first move', move, 'move')));
 }
 
-/** Collapsible glossary for first-time readers. */
+/** Plain-English glossary for first-time readers (linked from the Summary tab). */
 function readingGuide() {
   const term = (name, ...desc) => [h('dt', null, name), h('dd', null, ...desc)];
-  return h('details', { class: 'guide card' },
-    h('summary', { class: 'guide__summary' },
-      icon('info'),
-      h('span', null, h('strong', null, 'New to these reports?'), ' How to read this one'),
-      icon('chevronDown', { className: 'disclosure__chevron' })),
+  return section({ id: 'guide', title: 'How to read this report',
+    intro: 'Every term in this report, in plain English.' },
+  h('div', { class: 'guide card' },
     h('dl', { class: 'guide__terms' },
       term('Visibility score', 'A 0 to 100 score added up from five signals with fixed points: how well AI knows you (25), whether it recommends you (25), positive tone (20), websites it can cite (10) and a clear, consistent identity (20). Unknown is 0 to 19, Weak 20 to 39, Fair 40 to 59, Good 60 to 79 and Excellent 80 and up.'),
       term('Potential', 'A realistic score you could reach by acting on the improvement plan: half of the missing points on every signal. The gap between the two is your opportunity.'),
       term('Sentiment', 'The tone of the AI answers about you: positive, neutral or negative. It always adds up to 100%.'),
       term('Category visibility', 'Whether AI names you when someone asks for a business like yours, without mentioning you by name.'),
       term('Competitor confusion', 'Whether AI mixes you up with a business that has a similar name.'),
-      term('Web search and model knowledge', 'Four questions let AI search the live web; four test only what the model already knows. The raw answers at the end show each one word for word.')));
+      term('Web search and model knowledge', 'Four questions let AI search the live web; four test only what the model already knows. The raw answers above show each one word for word.'))));
 }
 
 function nextSteps(record, { locked, onPrint }) {
@@ -205,7 +204,7 @@ function whatAISays(d) {
   h('figure', { class: 'quote-card' },
     icon('quote', { className: 'quote-card__mark' }),
     h('blockquote', null, h('p', null, text(d.best_quote))),
-    h('figcaption', null, 'Taken from the raw answers below')),
+    h('figcaption', null, 'Quoted word for word from the ', h('a', { href: '#raw' }, 'raw answers'))),
   h('div', { class: 'callout' },
     icon('info'),
     h('p', null, "If anything above is wrong, outdated, or off, that's actually useful to know. It means AI doesn't have a clear enough picture of your business yet and is filling in the gaps on its own. The less accurate AI is about you, the more your online presence needs work.")));
@@ -386,23 +385,63 @@ function competitorCta(record, onCompetitor) {
 
 // ---------------------------------------------------------------------------
 
+/** "Next: What to fix →" links at the end of each tab, so a reader is never left wondering where to go. */
+function pager(prev, next) {
+  return h('nav', { class: 'tab-pager', 'aria-label': 'Report pages' },
+    prev ? h('a', { class: 'btn btn-ghost tab-pager__prev', href: `#${prev.id}` }, icon('arrowLeft'), prev.label) : h('span'),
+    next && h('a', { class: 'btn btn-secondary tab-pager__next', href: `#${next.id}` },
+      h('span', { class: 'tab-pager__hint' }, next.hint ?? 'Next:'), next.label, icon('arrowRight')));
+}
+
+function notice(record) {
+  const d = record.data;
+  if (record.sample) {
+    return h('p', { class: 'report-notice' },
+      icon('info'),
+      h('span', null,
+        h('strong', null, 'Fictional example.'),
+        ` ${displayBrand(record.brand)} does not exist; this report shows the same format as a real scan. `,
+        h('a', { href: '/#scan' }, 'Scan your own brand')));
+  }
+  if (d.mock) {
+    return h('p', { class: 'report-notice report-notice--warn' },
+      icon('alert'),
+      h('span', null,
+        h('strong', null, 'Test scan with mock data.'),
+        ' A local test server made this report without calling AI, so every answer is placeholder text.'));
+  }
+  return null;
+}
+
+export const REPORT_TABS = Object.freeze([
+  { id: 'summary', label: 'Summary', short: 'Summary', icon: 'gauge' },
+  { id: 'says', label: 'What AI says', short: 'AI says', icon: 'message' },
+  { id: 'fix', label: 'What to fix', short: 'Fixes', icon: 'listChecks' },
+  { id: 'scoring', label: 'How it’s scored', short: 'Scoring', icon: 'layers' },
+]);
+
 /**
- * @returns {{ header: Element, sections: Element[], body: Element }}
+ * The report as four tabs: Summary (the answer, on one screen), What AI says
+ * (the evidence in AI's own words), What to fix (the plan) and How it's scored
+ * (the rubric, the sources and every raw answer). Each fact lives in one tab.
+ *
+ * @returns {{ header: Element, body: Element, tabs: ReturnType<typeof createTabs> }}
  */
 export function buildReport(record, {
-  locked = false, justUnlocked = false, actions, paywall, onUnlock, onCompetitor, onPrint,
+  locked = false, justUnlocked = false, actions, paywall, onUnlock, onCompetitor, onPrint, onSelectTab,
 } = {}) {
   const d = record.data || {};
   const brand = displayBrand(record.brand);
+  const isSample = record.sample && !record.example;
 
   const header = h('header', { class: 'report-head' },
     h('nav', { class: 'breadcrumb', 'aria-label': 'Breadcrumb' },
-      record.sample && !record.example ? h('a', { href: '/' }, 'Home') : h('a', { href: '/reports.html' }, 'Saved reports'),
+      isSample ? h('a', { href: '/' }, 'Home') : h('a', { href: '/reports.html' }, 'Saved reports'),
       icon('chevronRight'),
-      h('span', { 'aria-current': 'page' }, record.sample && !record.example ? 'Sample report' : brand)),
+      h('span', { 'aria-current': 'page' }, isSample ? 'Example report' : brand)),
     h('div', { class: 'report-head__row' },
       h('div', { class: 'report-head__title' },
-        h('p', { class: 'eyebrow' }, record.example ? 'Example AI perception report' : record.sample ? 'Sample AI perception report' : 'AI perception report'),
+        h('p', { class: 'eyebrow' }, record.sample ? 'Example AI perception report' : 'AI perception report'),
         h('h1', { class: 'h1' }, brand),
         h('ul', { class: 'report-meta', role: 'list' },
           h('li', null, record.industry || 'General business'),
@@ -410,58 +449,69 @@ export function buildReport(record, {
           h('li', null, d.mock ? 'Mock data, no AI called' : '8 questions, 4 with live web search'))),
       actions));
 
-  const body = h('div', { class: 'report-body' });
-
-  if (record.sample) {
-    body.append(h('div', { class: 'callout callout--info sample-note' },
-      icon('info'),
-      h('div', null,
-        h('strong', null, `This is ${record.example ? 'an example' : 'a sample'} report for a fictional brand.`),
-        h('p', null, `${brand} does not exist. The report uses the same data format and layout as a real scan. `,
-          h('a', { href: '/#scan' }, 'Run a free scan of your own brand')))));
-  }
-  if (d.mock) {
-    body.append(h('div', { class: 'callout callout--warn sample-note' },
-      icon('alert'),
-      h('div', null,
-        h('strong', null, 'Test scan with mock data.'),
-        h('p', null, 'This report came from a local test server running in mock mode, so no AI was called and every answer is placeholder text. It shows the scan flow and report layout only.'))));
-  }
-  if (justUnlocked) {
-    body.append(h('div', { class: 'callout callout--ok', role: 'status' },
-      icon('check'),
-      h('div', null, h('strong', null, 'Report unlocked'),
-        h('p', null, `Full AI perception analysis for ${brand}, yours to keep, forever.`))));
-  }
-  if (d.is_unknown) {
-    body.append(h('div', { class: 'callout callout--warn' },
-      icon('alert'),
-      h('div', null, h('strong', null, 'AI has limited information about you'),
-        h('p', null, text(d.unknown_reason, 'AI has limited data about this brand.')))));
-  }
-
   // Reports saved before the rubric existed have no signals and keep their original score.
   const scored = scoreReport(d);
-  const overview = summary(record, { locked, explained: Boolean(scored) });
-  const free = [scored && scoreBreakdown(scored), introduction(record), whatAISays(d), perception(d), confusion(d, { locked, onUnlock }), websites(record)];
-  const premium = [plan(d), associations(d), audiences(d), nameAndAnalysis(d), rawAnswers(record)];
+  const [summaryTab, saysTab, fixTab, scoringTab] = REPORT_TABS;
 
-  body.append(overview, atAGlance(record, { locked }), scoreMeaning(d), readingGuide(), ...free.filter(Boolean));
+  const summaryPanel = [
+    justUnlocked && h('div', { class: 'callout callout--ok', role: 'status' },
+      icon('check'),
+      h('div', null, h('strong', null, 'Report unlocked'),
+        h('p', null, `Full AI perception analysis for ${brand}, yours to keep, forever.`))),
+    d.is_unknown && h('div', { class: 'callout callout--warn' },
+      icon('alert'),
+      h('div', null, h('strong', null, 'AI has limited information about you'),
+        h('p', null, text(d.unknown_reason, 'AI has limited data about this brand.')))),
+    summary(record, { locked, explained: Boolean(scored) }),
+    atAGlance(record, { locked }),
+    scoreMeaning(d),
+    h('div', { class: 'summary-foot' },
+      h('a', { class: 'link-arrow', href: '#guide' }, icon('info'), 'New here? How to read this report'),
+      pager(null, { ...saysTab, hint: 'Read on:' })),
+  ];
 
-  if (locked) {
-    body.append(
-      h('div', { class: 'paywall-divider', role: 'separator' }, h('span', null, 'Full report below')),
-      teaser(d, onUnlock) ?? '',
-      h('div', { class: 'locked-wrap' },
-        h('div', { class: 'locked', inert: true, 'aria-hidden': 'true' }, premium),
-        paywall));
-  } else {
-    body.append(...premium);
-  }
+  const premiumSays = [associations(d), audiences(d), nameAndAnalysis(d)];
+  const saysPanel = [
+    introduction(record),
+    whatAISays(d),
+    perception(d),
+    confusion(d, { locked, onUnlock }),
+    ...(locked ? [] : premiumSays),
+    pager(summaryTab, fixTab),
+  ];
 
-  const next = nextSteps(record, { locked, onPrint });
-  body.append(next, competitorCta(record, onCompetitor));
+  const fixPanel = [
+    ...(locked
+      ? [
+        h('div', { class: 'paywall-divider', role: 'separator' }, h('span', null, 'Full report')),
+        teaser(d, onUnlock) ?? '',
+        h('div', { class: 'locked-wrap' },
+          h('div', { class: 'locked', inert: true, 'aria-hidden': 'true' }, plan(d), premiumSays, rawAnswers(record)),
+          paywall),
+      ]
+      : [plan(d)]),
+    nextSteps(record, { locked, onPrint }),
+    competitorCta(record, onCompetitor),
+    pager(saysTab, scoringTab),
+  ];
 
-  const sections = [overview, ...free.filter(Boolean), ...(locked ? [] : premium), next];
-  return { header, body, sections };
+  const scoringPanel = [
+    scored && scoreBreakdown(scored),
+    websites(record),
+    !locked && rawAnswers(record),
+    readingGuide(),
+    pager(fixTab, { ...summaryTab, hint: 'Back to', label: 'Summary' }),
+  ];
+
+  const tabs = createTabs(
+    REPORT_TABS.map((tab, i) => ({ ...tab, panel: [summaryPanel, saysPanel, fixPanel, scoringPanel][i] })),
+    { label: `${brand} report`, onSelect: onSelectTab },
+  );
+
+  const body = h('div', { class: 'report-body' },
+    notice(record),
+    h('div', { class: 'tabs-bar' }, tabs.list),
+    tabs.panels);
+
+  return { header, body, tabs };
 }
