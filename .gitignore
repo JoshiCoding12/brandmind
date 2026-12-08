@@ -1,0 +1,12 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# tooling
+node_modules/
+.netlify/
+.claude/
+*.log
+.DS_Store
+Thumbs.db
