@@ -8,6 +8,7 @@ import { buildReport } from '../render/report.js';
 import { unlockPanel } from '../features/paywall.js';
 import { getCredits, addCredits, consumeCredit, takePendingUnlock } from '../features/credits.js';
 import { SAMPLE_REPORT } from '../data/sample-report.js';
+import { getExample } from '../data/examples.js';
 import { PRICING } from '../config.js';
 
 const root = $('#report-root');
@@ -16,6 +17,7 @@ const params = new URLSearchParams(location.search);
 function loadRecord() {
   if (params.has('sample')) return SAMPLE_REPORT;
   const id = params.get('id');
+  if (id?.startsWith('example-')) return getExample(id);
   if (id === 'unsaved') {
     try { return { id: 'unsaved', ...JSON.parse(sessionStorage.getItem('bm_unsaved_report')) }; } catch { return null; }
   }
@@ -34,23 +36,37 @@ function notFound() {
       h('a', { class: 'btn btn-secondary', href: '/reports.html' }, 'View saved reports'))));
 }
 
-// ---- Table of contents with scroll-spy ---------------------------------------
+// ---- Section navigation with scroll-spy ---------------------------------------
+// Wide screens get a sticky sidebar; phones and tablets get a sticky bar of
+// section chips under the header (only one of the two is visible at a time).
 let spy;
-function buildToc(sections) {
-  const links = sections.map((s) => h('a', { href: `#${s.id}`, dataset: { target: s.id } }, s.dataset.nav));
+function buildNav(sections) {
+  const link = (s) => h('a', { href: `#${s.id}`, dataset: { target: s.id } }, s.dataset.nav);
+  const tocLinks = sections.map(link);
+  const chipLinks = sections.map(link);
+
   const toc = h('nav', { class: 'report-toc', 'aria-label': 'Report sections' },
     h('p', { class: 'report-toc__label' }, 'On this page'),
-    h('ul', { role: 'list' }, links.map((a) => h('li', null, a))));
+    h('ul', { role: 'list' }, tocLinks.map((a) => h('li', null, a))));
+  const chipList = h('ul', { class: 'report-chips__list', role: 'list' }, chipLinks.map((a) => h('li', null, a)));
+  const chips = h('nav', { class: 'report-chips', 'aria-label': 'Jump to a section' }, chipList);
 
   spy?.disconnect();
   spy = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (!entry.isIntersecting) return;
-      links.forEach((a) => a.classList.toggle('is-active', a.dataset.target === entry.target.id));
+      const id = entry.target.id;
+      [...tocLinks, ...chipLinks].forEach((a) => a.classList.toggle('is-active', a.dataset.target === id));
+      // Keep the active chip in view without moving the page.
+      const chip = chipLinks.find((a) => a.dataset.target === id);
+      if (chip && chips.offsetParent) {
+        chipList.scrollTo({ left: chip.offsetLeft - chipList.clientWidth / 2 + chip.offsetWidth / 2, behavior: 'smooth' });
+      }
     });
-  }, { rootMargin: '-20% 0px -70% 0px' });
+  }, { rootMargin: '-25% 0px -65% 0px' });
   sections.forEach((s) => spy.observe(s));
-  return toc;
+  [tocLinks[0], chipLinks[0]].forEach((a) => a?.classList.add('is-active'));
+  return { toc, chips };
 }
 
 // ---- Render -----------------------------------------------------------------
@@ -60,9 +76,10 @@ function render(record, { justUnlocked = false } = {}) {
   const score = clampScore(record.data?.visibility_score);
 
   document.title = record.sample
-    ? `Sample report: ${brand} | BrandMind`
+    ? `${record.example ? 'Example' : 'Sample'} report: ${brand} | BrandMind`
     : `${brand}: ${score}/100 AI visibility | BrandMind`;
-  if (record.sample) $('.site-nav [data-nav="sample"]')?.setAttribute('aria-current', 'page');
+  const navKey = record.sample && !record.example ? 'sample' : 'saved';
+  $(`.site-nav [data-nav="${navKey}"]`)?.setAttribute('aria-current', 'page');
 
   const actions = h('div', { class: 'report-actions' },
     locked
@@ -85,6 +102,7 @@ function render(record, { justUnlocked = false } = {}) {
     actions,
     paywall,
     onUnlock: () => $('#unlock')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+    onPrint: () => window.print(),
     onCompetitor: (name) => {
       setPendingScan({ brand: name, industry: record.industry, autostart: true });
       location.assign('/#scan');
@@ -92,9 +110,11 @@ function render(record, { justUnlocked = false } = {}) {
   });
 
   root.removeAttribute('aria-busy');
+  const { toc, chips } = buildNav(sections);
   mount(root,
     header,
-    h('div', { class: 'report-layout' }, buildToc(sections), body));
+    chips,
+    h('div', { class: 'report-layout' }, toc, body));
 
   const num = $('.summary .score-big__num', root);
   if (num) countUp(num, num.dataset.count);

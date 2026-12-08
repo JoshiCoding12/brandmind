@@ -67,6 +67,98 @@ function summary(record, { locked }) {
         fact('Positive sentiment', h('span', { class: 'mono fact__num' }, `${sent.positive}%`)))));
 }
 
+// ---- Newcomer guidance ------------------------------------------------------
+
+const firstTip = (d) => {
+  const t = (d.improvement_tips || [])[0];
+  if (!t) return null;
+  const title = typeof t === 'object' ? t.title : String(t);
+  return has(title) ? String(title).trim().replace(/[.!?]+$/, '') : null;
+};
+
+/**
+ * Three plain-language takeaways picked from the report data with simple,
+ * fixed rules (no extra AI call), each linking to the section that explains it.
+ */
+function atAGlance(record, { locked }) {
+  const d = record.data;
+  const sent = normalizeSentiment(d.sentiment);
+  const vis = visibilityStatus(d.category_visibility);
+  const conf = confusionName(d.brand_confusion);
+
+  let strength;
+  if (vis.key === 'yes') strength = ['AI recommends you when people ask about your category.', '#perception'];
+  else if (sent.positive >= 50) strength = [`Most of what AI says about you is positive (${sent.positive}%).`, '#perception'];
+  else if (!conf && !d.is_unknown) strength = ['AI identifies you correctly and does not confuse you with other brands.', '#confusion'];
+  else strength = ['Your name is a clean slate: AI has nothing negative to repeat about you.', '#perception'];
+
+  let risk;
+  if (d.is_unknown) risk = ['AI has almost no information about you yet, so it cannot recommend you.', '#quote'];
+  else if (conf) risk = [locked ? 'AI sometimes confuses you with another brand.' : `AI sometimes confuses you with ${conf}.`, '#confusion'];
+  else if (vis.key === 'no') risk = ['AI does not mention you when people ask for businesses like yours.', '#perception'];
+  else if (sent.negative >= 20) risk = [`A noticeable share of what AI says is negative (${sent.negative}%).`, '#perception'];
+  else risk = ['AI\'s picture of you has gaps that competitors can fill first.', locked ? '#unlock' : '#associations'];
+
+  const tip = firstTip(d);
+  const move = tip
+    ? [locked ? 'Your first improvement is ready in the full report.' : `Start with: ${tip}.`, locked ? '#unlock' : '#plan']
+    : ['Read the full analysis for what to change first.', '#analysis'];
+
+  const item = (label, [line, href], tone) => h('li', { class: 'glance__item', 'data-tone': tone },
+    h('p', { class: 'glance__label' }, label),
+    h('p', { class: 'glance__text' }, line),
+    h('a', { class: 'link-arrow glance__link', href }, 'See why', icon('arrowRight')));
+
+  return h('section', { class: 'glance card', 'aria-labelledby': 'glance-title' },
+    h('h2', { class: 'glance__title', id: 'glance-title' }, 'At a glance'),
+    h('ul', { class: 'glance__list', role: 'list' },
+      item('Working for you', strength, 'good'),
+      item('Holding you back', risk, 'risk'),
+      item('Your first move', move, 'move')));
+}
+
+/** Collapsible glossary for first-time readers. */
+function readingGuide() {
+  const term = (name, ...desc) => [h('dt', null, name), h('dd', null, ...desc)];
+  return h('details', { class: 'guide card' },
+    h('summary', { class: 'guide__summary' },
+      icon('info'),
+      h('span', null, h('strong', null, 'New to these reports?'), ' How to read this one'),
+      icon('chevronDown', { className: 'disclosure__chevron' })),
+    h('dl', { class: 'guide__terms' },
+      term('Visibility score', 'A 0 to 100 estimate of how well AI knows you and how readily it recommends you, based on eight questions. Unknown is 0 to 19, Weak 20 to 39, Fair 40 to 59, Good 60 to 79 and Excellent 80 and up.'),
+      term('Potential', 'A realistic score you could reach by acting on the improvement plan. The gap between the two is your opportunity.'),
+      term('Sentiment', 'The tone of the AI answers about you: positive, neutral or negative. It always adds up to 100%.'),
+      term('Category visibility', 'Whether AI names you when someone asks for a business like yours, without mentioning you by name.'),
+      term('Competitor confusion', 'Whether AI mixes you up with a business that has a similar name.'),
+      term('Web search and model knowledge', 'Four questions let AI search the live web; four test only what the model already knows. The raw answers at the end show each one word for word.')));
+}
+
+function nextSteps(record, { locked, onPrint }) {
+  const d = record.data;
+  const tip = firstTip(d);
+  const step = (num, title, desc, action) => h('li', { class: 'next__step card' },
+    h('span', { class: 'next__num mono', 'aria-hidden': 'true' }, pad2(num)),
+    h('h3', { class: 'next__title' }, title),
+    h('p', { class: 'next__desc' }, desc),
+    action);
+
+  const first = record.sample
+    ? step(1, 'Scan your own brand', 'This is a fictional example. A scan of your business takes under a minute and is free.',
+      h('a', { class: 'btn btn-primary btn-sm', href: '/#scan' }, icon('search'), 'Run a free scan'))
+    : step(1, 'Make your first fix', tip && !locked ? `Start with "${tip}". It is the change most likely to move your score.` : 'The improvement plan lists the changes most likely to move your score, in order.',
+      h('a', { class: 'btn btn-secondary btn-sm', href: locked ? '#unlock' : '#plan' }, icon('listChecks'), 'Open the plan'));
+
+  return section({ id: 'next', title: 'What to do next', nav: 'Next steps',
+    intro: 'A simple order to work in, whether this is your first report or your tenth.' },
+  h('ol', { class: 'next', role: 'list' },
+    first,
+    step(2, 'Save or share it', 'Download a PDF to keep a record or to share with your team or agency.',
+      h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: onPrint }, icon('download'), 'Download PDF')),
+    step(3, 'Re-scan in a few weeks', 'AI picks up new information gradually. Scan again after your changes go live to measure progress.',
+      h('a', { class: 'btn btn-secondary btn-sm', href: '/reports.html' }, icon('file'), 'Saved reports'))));
+}
+
 function scoreMeaning(d) {
   return h('div', { class: 'callout callout--info meaning' },
     icon('info'),
@@ -157,7 +249,7 @@ function websites(record) {
   sites.length > 0 && h('p', { class: 'section-note' },
     h('strong', null, 'What this means: '),
     "These are the websites AI found and linked to your brand during the scan. If you don't recognize them, or if your own website isn't here, AI doesn't clearly connect your brand to your online presence. That directly affects your visibility score.",
-    record.sample ? ' (Links are disabled in the sample report.)' : ''));
+    record.sample ? ' (Links are disabled in example reports.)' : ''));
 }
 
 function plan(d) {
@@ -274,18 +366,20 @@ function competitorCta(record, onCompetitor) {
 /**
  * @returns {{ header: Element, sections: Element[], body: Element }}
  */
-export function buildReport(record, { locked = false, justUnlocked = false, actions, paywall, onUnlock, onCompetitor } = {}) {
+export function buildReport(record, {
+  locked = false, justUnlocked = false, actions, paywall, onUnlock, onCompetitor, onPrint,
+} = {}) {
   const d = record.data || {};
   const brand = displayBrand(record.brand);
 
   const header = h('header', { class: 'report-head' },
     h('nav', { class: 'breadcrumb', 'aria-label': 'Breadcrumb' },
-      record.sample ? h('a', { href: '/' }, 'Home') : h('a', { href: '/reports.html' }, 'Saved reports'),
+      record.sample && !record.example ? h('a', { href: '/' }, 'Home') : h('a', { href: '/reports.html' }, 'Saved reports'),
       icon('chevronRight'),
-      h('span', { 'aria-current': 'page' }, record.sample ? 'Sample report' : brand)),
+      h('span', { 'aria-current': 'page' }, record.sample && !record.example ? 'Sample report' : brand)),
     h('div', { class: 'report-head__row' },
       h('div', { class: 'report-head__title' },
-        h('p', { class: 'eyebrow' }, record.sample ? 'Sample AI perception report' : 'AI perception report'),
+        h('p', { class: 'eyebrow' }, record.example ? 'Example AI perception report' : record.sample ? 'Sample AI perception report' : 'AI perception report'),
         h('h1', { class: 'h1' }, brand),
         h('ul', { class: 'report-meta', role: 'list' },
           h('li', null, record.industry || 'General business'),
@@ -299,8 +393,8 @@ export function buildReport(record, { locked = false, justUnlocked = false, acti
     body.append(h('div', { class: 'callout callout--info sample-note' },
       icon('info'),
       h('div', null,
-        h('strong', null, 'This is a sample report for a fictional brand.'),
-        h('p', null, 'Fernhollow Coffee Roasters does not exist. The report uses the same data format and layout as a real scan. ',
+        h('strong', null, `This is ${record.example ? 'an example' : 'a sample'} report for a fictional brand.`),
+        h('p', null, `${brand} does not exist. The report uses the same data format and layout as a real scan. `,
           h('a', { href: '/#scan' }, 'Run a free scan of your own brand')))));
   }
   if (d.mock) {
@@ -327,7 +421,7 @@ export function buildReport(record, { locked = false, justUnlocked = false, acti
   const free = [introduction(record), whatAISays(d), perception(d), confusion(d, { locked, onUnlock }), websites(record)];
   const premium = [plan(d), associations(d), audiences(d), nameAndAnalysis(d), rawAnswers(record)];
 
-  body.append(overview, scoreMeaning(d), ...free);
+  body.append(overview, atAGlance(record, { locked }), scoreMeaning(d), readingGuide(), ...free);
 
   if (locked) {
     body.append(
@@ -340,8 +434,9 @@ export function buildReport(record, { locked = false, justUnlocked = false, acti
     body.append(...premium);
   }
 
-  body.append(competitorCta(record, onCompetitor));
+  const next = nextSteps(record, { locked, onPrint });
+  body.append(next, competitorCta(record, onCompetitor));
 
-  const sections = [overview, ...free, ...(locked ? [] : premium)];
+  const sections = [overview, ...free, ...(locked ? [] : premium), next];
   return { header, body, sections };
 }

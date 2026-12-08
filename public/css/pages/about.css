@@ -1,0 +1,74 @@
+/* ==========================================================================
+   About: how BrandMind is built, and who built it
+   ========================================================================== */
+
+/* ---- Intro + builder card ------------------------------------------------ */
+.about-hero { padding-block: var(--s-8) var(--s-8); border-bottom: 1px solid var(--line); }
+.about-hero__grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s-8); align-items: center; }
+.about-hero .h1 { margin-top: var(--s-4); }
+.about-hero .lede { margin-top: var(--s-4); }
+.about-hero__actions { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-6); }
+
+.builder-card { padding: var(--s-6); }
+.builder-card__label { margin: 0; font-size: var(--fs-13); color: var(--ink-3); }
+.builder-card__name { margin: var(--s-1) 0 0; font-size: var(--fs-24); font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
+.builder-card__role { margin: 2px 0 0; font-size: var(--fs-15); color: var(--accent-ink); }
+.builder-card__facts { display: grid; gap: var(--s-3); margin: var(--s-5) 0 0; padding: var(--s-5) 0 0; border-top: 1px solid var(--line); font-size: var(--fs-14); color: var(--ink-2); }
+.builder-card__facts li { display: flex; gap: var(--s-3); align-items: flex-start; }
+.builder-card__facts svg { flex: none; width: 16px; height: 16px; margin-top: 3px; color: var(--ink-3); }
+.builder-card__links { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-5); }
+
+/* ---- Flow: numbered timeline -------------------------------------------- */
+.flow { counter-reset: flow; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-6) var(--s-5); margin: 0; padding: 0; list-style: none; }
+.flow__step { counter-increment: flow; position: relative; padding-top: var(--s-5); border-top: 2px solid var(--ink); }
+.flow__step::before {
+  content: counter(flow, decimal-leading-zero);
+  position: absolute;
+  top: calc(var(--s-5) * -1 - 11px);
+  right: 0;
+  padding-left: var(--s-2);
+  background: var(--paper);
+  font-family: var(--font-mono);
+  font-size: var(--fs-13);
+  color: var(--ink-3);
+}
+.flow__where { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0; }
+.flow__path { font-family: var(--font-mono); font-size: var(--fs-12); color: var(--ink-3); }
+.flow__title { margin: var(--s-3) 0 var(--s-2); font-size: var(--fs-18); letter-spacing: -0.01em; }
+.flow__step p:last-child { margin: 0; font-size: var(--fs-15); color: var(--ink-2); line-height: 1.55; }
+
+/* ---- Decisions -------------------------------------------------------------- */
+.decisions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
+.decision { padding: var(--s-5); }
+.decision > svg { width: 20px; height: 20px; color: var(--accent); }
+.decision h3 { margin: var(--s-4) 0 var(--s-2); font-size: var(--fs-16); letter-spacing: -0.01em; }
+.decision p { margin: 0; font-size: var(--fs-14); color: var(--ink-2); line-height: 1.6; }
+
+/* ---- Stack ------------------------------------------------------------------- */
+.stack-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: var(--s-8); align-items: start; }
+.stack-grid .eyebrow { margin-bottom: var(--s-4); }
+.stack-grid .lede { margin-top: var(--s-4); }
+.stack { margin: 0; }
+.stack > div { display: grid; grid-template-columns: 120px 1fr; gap: var(--s-4); padding: var(--s-4) 0; border-top: 1px solid var(--line); }
+.stack > div:last-child { border-bottom: 1px solid var(--line); }
+.stack dt { font-weight: 500; color: var(--ink); }
+.stack dd { margin: 0; color: var(--ink-2); line-height: 1.55; }
+
+/* ---- Roadmap -------------------------------------------------------------- */
+.roadmap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-6); margin: 0; padding: 0; list-style: none; }
+.roadmap li { display: flex; gap: var(--s-4); padding: var(--s-5) 0; border-top: 1px solid var(--line); }
+.roadmap__num { flex: none; width: 28px; font-size: var(--fs-13); color: var(--ink-3); padding-top: 2px; }
+.roadmap h3 { margin: 0 0 4px; font-size: var(--fs-16); letter-spacing: -0.01em; }
+.roadmap p { margin: 0; font-size: var(--fs-14); color: var(--ink-3); }
+
+/* ---- Responsive -------------------------------------------------------------- */
+@media (max-width: 960px) {
+  .about-hero__grid, .stack-grid { grid-template-columns: 1fr; gap: var(--s-6); }
+  .flow, .decisions { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .about-hero { padding-block: var(--s-6); }
+  .flow, .decisions, .roadmap { grid-template-columns: 1fr; }
+  .stack > div { grid-template-columns: 1fr; gap: var(--s-1); }
+  .about-hero__actions .btn { flex: 1; }
+}

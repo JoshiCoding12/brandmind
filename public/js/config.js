@@ -16,3 +16,15 @@ export const PRICING = Object.freeze({
 export const LIMITS = Object.freeze({
   savedReportsMax: 20,
 });
+
+// Who built this. Links left empty are simply not shown: fill in the ones you
+// want on the About page (full https:// URLs).
+export const AUTHOR = Object.freeze({
+  name: 'Joshua Lujan',
+  role: 'AI integration and automation developer',
+  links: Object.freeze({
+    github: '',
+    linkedin: '',
+    portfolio: '',
+  }),
+});

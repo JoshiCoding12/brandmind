@@ -1,5 +1,7 @@
-// Saved reports: every finished scan, stored in this browser. Each row expands
-// into a quick preview (score, sentiment, quote) before opening the full report.
+// Saved reports: every finished scan, stored in this browser, plus removable
+// example reports so a first-time visitor sees how the library works. Each row
+// expands into a quick preview (score, sentiment, quote) before opening the
+// full report.
 
 import './common.js';
 import { $, $$, h, mount, toast } from '../lib/dom.js';
@@ -9,12 +11,18 @@ import {
   displayBrand, clampScore, tierFor, visibilityStatus, normalizeSentiment, timeAgo, formatDate,
 } from '../lib/format.js';
 import { listReports, deleteReport, restoreReport } from '../lib/storage.js';
+import {
+  visibleExamples, hideExample, showExample, showAllExamples, EXAMPLES,
+} from '../data/examples.js';
 import { sentimentBar, sentimentLegend, statusLabel } from '../render/parts.js';
 
-const list = $('#saved-list');
-const empty = $('#saved-empty');
+const ownList = $('#saved-list');
+const ownSection = $('#own-section');
+const exampleList = $('#examples-list');
+const startHere = $('#saved-empty');
 const count = $('#saved-count');
-const note = $('#saved-note');
+const hideAll = $('#examples-hide-all');
+const restore = $('#examples-restore');
 
 const stat = (label, value) => h('div', { class: 'saved__stat' }, h('dt', null, label), h('dd', null, value));
 
@@ -29,7 +37,7 @@ function row(r) {
   const assoc = d.top_association ? String(d.top_association) : '';
   const locked = FLAGS.payments && !r.unlocked;
 
-  return h('li', { class: 'saved', dataset: { id: r.id } },
+  return h('li', { class: `saved${r.example ? ' saved--example' : ''}`, dataset: { id: r.id } },
     h('details', { class: 'saved__details', name: 'saved-report' },
       h('summary', { class: 'saved__row' },
         h('span', { class: 'saved__score mono', 'data-tier': tier.key, 'aria-label': `Score ${score} out of 100` }, String(score)),
@@ -37,7 +45,9 @@ function row(r) {
           h('span', { class: 'saved__brand' }, brand),
           h('span', { class: 'saved__meta' },
             r.industry || 'General business', ' · ',
-            h('time', { datetime: new Date(r.ts).toISOString(), title: formatDate(r.ts) }, timeAgo(r.ts)))),
+            r.example
+              ? h('span', { class: 'saved__example' }, 'Example, fictional brand')
+              : h('time', { datetime: new Date(r.ts).toISOString(), title: formatDate(r.ts) }, timeAgo(r.ts)))),
         h('span', { class: 'saved__assoc' },
           assoc && h('span', { class: 'saved__assoc-label' }, 'Top association'),
           assoc),
@@ -57,46 +67,79 @@ function row(r) {
           h('button', {
             class: 'btn btn-ghost saved__delete',
             type: 'button',
-            'aria-label': `Delete the ${brand} report`,
-            onclick: () => remove(r.id, brand),
-          }, icon('trash'), 'Delete')))));
+            'aria-label': r.example ? `Remove the ${brand} example` : `Delete the ${brand} report`,
+            onclick: () => (r.example ? removeExample(r.id, brand) : remove(r.id, brand)),
+          }, icon(r.example ? 'x' : 'trash'), r.example ? 'Remove example' : 'Delete')))));
 }
 
 function render() {
   const reports = listReports();
+  const examples = visibleExamples();
+
+  ownSection.hidden = reports.length === 0;
   count.textContent = reports.length === 1 ? '1 report' : `${reports.length} reports`;
-  count.hidden = reports.length === 0;
-  empty.hidden = reports.length > 0;
-  note.hidden = reports.length === 0;
-  mount(list, reports.map(row));
+  mount(ownList, reports.map(row));
+  startHere.hidden = reports.length > 0;
+
+  mount(exampleList, examples.map(row));
+  hideAll.hidden = examples.length === 0;
+  restore.hidden = examples.length === EXAMPLES.length;
+  restore.firstChild.textContent = examples.length === 0
+    ? 'Example reports are hidden. '
+    : `${EXAMPLES.length - examples.length} of ${EXAMPLES.length} examples removed. `;
   return reports;
 }
+
+/** After a row disappears, keep keyboard focus somewhere sensible. */
+function refocus(listEl, before) {
+  const rows = $$('.saved__row', listEl);
+  (rows[Math.min(before, rows.length - 1)] ?? $('.saved__row') ?? $('#saved-title'))?.focus();
+}
+
+const indexIn = (listEl, id) => $$('.saved', listEl).findIndex((li) => li.dataset.id === id);
+const focusRow = (id) => $(`.saved[data-id="${CSS.escape(id)}"] .saved__row`)?.focus();
 
 function remove(id, brand) {
-  const before = $$('.saved', list).findIndex((li) => li.dataset.id === id);
+  const before = indexIn(ownList, id);
   const removed = deleteReport(id);
-  const reports = render();
-
-  // Keep keyboard focus somewhere sensible after the row disappears.
-  const summaries = $$('.saved__row', list);
-  (summaries[Math.min(before, summaries.length - 1)] ?? $('.empty .btn', empty) ?? $('#saved-title'))?.focus();
-
+  render();
+  refocus(ownList, before);
   if (removed) {
     toast(`Deleted the ${brand} report`, {
-      action: {
-        label: 'Undo',
-        onClick: () => {
-          restoreReport(removed);
-          render();
-          $(`.saved[data-id="${CSS.escape(id)}"] .saved__row`, list)?.focus();
-        },
-      },
+      action: { label: 'Undo', onClick: () => { restoreReport(removed); render(); focusRow(id); } },
     });
   }
-  return reports;
 }
+
+function removeExample(id, brand) {
+  const before = indexIn(exampleList, id);
+  hideExample(id);
+  render();
+  refocus(exampleList, before);
+  toast(`Removed the ${brand} example`, {
+    action: { label: 'Undo', onClick: () => { showExample(id); render(); focusRow(id); } },
+  });
+}
+
+hideAll.addEventListener('click', () => {
+  const hidden = visibleExamples().map((e) => e.id);
+  hidden.forEach(hideExample);
+  render();
+  $('#examples-show').focus();
+  toast('Removed the example reports', {
+    action: { label: 'Undo', onClick: () => { hidden.forEach(showExample); render(); } },
+  });
+});
+
+$('#examples-show').addEventListener('click', () => {
+  showAllExamples();
+  render();
+  $('.saved__row', exampleList)?.focus();
+});
 
 render();
 
 // Another tab saved or deleted a report: stay in sync.
-window.addEventListener('storage', (e) => { if (e.key === null || e.key.startsWith('bm_reports')) render(); });
+window.addEventListener('storage', (e) => {
+  if (e.key === null || e.key.startsWith('bm_reports') || e.key === 'bm_hidden_examples') render();
+});

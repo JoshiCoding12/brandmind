@@ -14,7 +14,8 @@ body {
 }
 
 .site-header, .site-footer, .skip-link, .report-toc, .report-actions,
-.breadcrumb, .competitor, .toast, .sample-note a, .teaser__more { display: none !important; }
+.breadcrumb, .competitor, .toast, .sample-note a, .teaser__more,
+.report-chips, .guide, .glance__link, .next__step .btn { display: none !important; }
 
 .report-page { padding: 0; }
 .container { max-width: none; padding: 0; }

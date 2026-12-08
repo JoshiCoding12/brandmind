@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How BrandMind is built | BrandMind</title>
+  <meta name="description" content="The architecture behind BrandMind: an AI pipeline on Netlify Functions and the OpenAI Responses API, with server-side keys, abuse protection and sanitized output. Built by Joshua Lujan.">
+  <link rel="canonical" href="__SITE_URL__/about.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="BrandMind">
+  <meta property="og:title" content="How BrandMind is built">
+  <meta property="og:description" content="An AI pipeline with live web search, server-side keys, layered abuse protection and a report people can read. Built by Joshua Lujan.">
+  <meta property="og:url" content="__SITE_URL__/about.html">
+  <meta property="og:image" content="__SITE_URL__/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#F7F6F2">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/pages/about.css">
+  <script>document.documentElement.classList.add('js')</script>
+  <script type="module" src="/js/pages/about.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="/" aria-label="BrandMind home">
+        <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#0E0F11"/><circle cx="12" cy="12" r="5.25" fill="none" stroke="#F7F6F2" stroke-width="2"/><circle cx="14.7" cy="9.3" r="2.1" fill="#6F86FF"/></svg>
+        <span>BrandMind</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="/how-it-works.html">How it works</a>
+        <a href="/report.html?sample=1">Sample report</a>
+        <a href="/reports.html">Saved reports</a>
+        <a href="/about.html" data-nav="about" aria-current="page">About</a>
+      </nav>
+      <div class="site-header__actions">
+        <a class="btn btn-primary btn-sm btn-header-cta" href="/#scan">Try a free scan</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu"><i data-icon="menu"></i></button>
+      </div>
+    </div>
+    <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile" hidden>
+      <div class="container">
+        <a href="/how-it-works.html">How it works <i data-icon="chevronRight"></i></a>
+        <a href="/report.html?sample=1">Sample report <i data-icon="chevronRight"></i></a>
+        <a href="/reports.html">Saved reports <i data-icon="chevronRight"></i></a>
+        <a href="/about.html" aria-current="page">About <i data-icon="chevronRight"></i></a>
+        <a class="btn btn-primary btn-lg" href="/#scan">Try a free scan</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main" class="about">
+    <!-- ============================ INTRO ============================ -->
+    <section class="about-hero">
+      <div class="container about-hero__grid">
+        <div>
+          <p class="eyebrow">About this project</p>
+          <h1 class="h1">How BrandMind is built</h1>
+          <p class="lede">BrandMind is a portfolio project by Joshua Lujan, an AI integration and automation developer. It turns eight AI answers about a business into a report a non-technical owner can act on, and this page explains the engineering behind it.</p>
+          <div class="about-hero__actions">
+            <a class="btn btn-primary" href="/#scan"><i data-icon="search"></i>Try a free scan</a>
+            <a class="btn btn-secondary" href="/reports.html"><i data-icon="file"></i>Browse example reports</a>
+          </div>
+        </div>
+        <aside class="builder-card card" aria-labelledby="builder-name">
+          <p class="builder-card__label">Built by</p>
+          <p class="builder-card__name" id="builder-name">Joshua Lujan</p>
+          <p class="builder-card__role">AI integration and automation developer</p>
+          <ul class="builder-card__facts" role="list">
+            <li><i data-icon="layers"></i>Multi-step OpenAI pipeline with live web search</li>
+            <li><i data-icon="shield"></i>Server-side keys, rate limits and daily budgets</li>
+            <li><i data-icon="code"></i>Framework-free front end with automated tests</li>
+          </ul>
+          <div class="builder-card__links" data-author-links hidden></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============================ FLOW ============================ -->
+    <section class="section" id="flow" aria-labelledby="flow-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Architecture</p>
+          <h2 class="h2" id="flow-title">What happens when you press Scan.</h2>
+          <p class="lede">Six steps from the form to a saved report. The browser never sees an API key.</p>
+        </div>
+        <ol class="flow" role="list">
+          <li class="flow__step">
+            <p class="flow__where"><span class="badge">Browser</span></p>
+            <h3 class="flow__title">Check the input</h3>
+            <p>The brand name is cleaned and validated, then sent to BrandMind's own API. The same rules run again on the server.</p>
+          </li>
+          <li class="flow__step">
+            <p class="flow__where"><span class="badge badge--ink">Netlify Function</span><code class="flow__path">/api/scan/answers</code></p>
+            <h3 class="flow__title">Guard the door</h3>
+            <p>Checks the request comes from the site, fits the size limit, and is within the visitor's and the site's daily budget.</p>
+          </li>
+          <li class="flow__step">
+            <p class="flow__where"><span class="badge badge--accent">OpenAI Responses API</span></p>
+            <h3 class="flow__title">Ask eight questions at once</h3>
+            <p>Four use the live web search tool and four test what the model already knows. Each answer streams back to the scan screen as it lands.</p>
+          </li>
+          <li class="flow__step">
+            <p class="flow__where"><span class="badge">Signed token</span></p>
+            <h3 class="flow__title">Hand off safely</h3>
+            <p>The answers travel to the next step inside an HMAC-signed token that expires in ten minutes, so nobody can edit them in between.</p>
+          </li>
+          <li class="flow__step">
+            <p class="flow__where"><span class="badge badge--ink">Netlify Function</span><code class="flow__path">/api/scan/analyze</code></p>
+            <h3 class="flow__title">Analyze in parallel</h3>
+            <p>Two analysis calls run side by side and return JSON: one for the score and perception, one for the improvement plan.</p>
+          </li>
+          <li class="flow__step">
+            <p class="flow__where"><span class="badge">Browser</span></p>
+            <h3 class="flow__title">Check, render, save</h3>
+            <p>The server type-checks and clamps every field first. The page renders it as plain text and saves the report in the browser.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============================ DECISIONS ============================ -->
+    <section class="section" id="decisions" aria-labelledby="decisions-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Engineering decisions</p>
+          <h2 class="h2" id="decisions-title">The choices that make it safe to put online.</h2>
+          <p class="lede">The first version called OpenAI straight from the browser. Rebuilding it meant deciding what a public AI tool actually needs.</p>
+        </div>
+        <ul class="decisions" role="list">
+          <li class="decision card">
+            <i data-icon="lock"></i>
+            <h3>Keys never reach the browser</h3>
+            <p>Every AI call runs in a Netlify Function that reads the key from an environment variable. The page only talks to BrandMind's own API.</p>
+          </li>
+          <li class="decision card">
+            <i data-icon="split"></i>
+            <h3>Two short requests, not one long one</h3>
+            <p>Serverless functions have time limits, so a scan is split in two. A signed token carries the answers between them, which keeps the server stateless.</p>
+          </li>
+          <li class="decision card">
+            <i data-icon="shield"></i>
+            <h3>Layered abuse protection</h3>
+            <p>Shared input rules, per-minute rate limits, and daily budgets per visitor and for the whole site. IP addresses are only stored as hashes that change daily.</p>
+          </li>
+          <li class="decision card">
+            <i data-icon="database"></i>
+            <h3>AI output is untrusted input</h3>
+            <p>Model JSON is type-checked, clamped and length-limited before it reaches the page, then rendered as text, never HTML. A missing score is an error, never a made-up zero.</p>
+          </li>
+          <li class="decision card">
+            <i data-icon="type"></i>
+            <h3>Prompt-injection hardening</h3>
+            <p>Brand names are validated and quoted, and the prompts treat them strictly as names. Web pages quoted in answers are passed on as evidence, not instructions.</p>
+          </li>
+          <li class="decision card">
+            <i data-icon="gauge"></i>
+            <h3>Honest progress and failure</h3>
+            <p>The scan screen shows real progress. If one or two questions fail the scan carries on; if more fail, you get a clear message instead of a guess.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============================ STACK ============================ -->
+    <section class="section" id="stack" aria-labelledby="stack-title">
+      <div class="container stack-grid">
+        <div>
+          <p class="eyebrow">Stack</p>
+          <h2 class="h2" id="stack-title">Small on purpose.</h2>
+          <p class="lede">No framework and no build step. Every dependency has to earn its place.</p>
+        </div>
+        <dl class="stack">
+          <div><dt>Front end</dt><dd>HTML, CSS and JavaScript modules. A tiny DOM helper renders all AI text as text nodes.</dd></div>
+          <div><dt>Back end</dt><dd>Netlify Functions on Node 22, with Netlify's rate limiter and Netlify Blobs for daily budgets.</dd></div>
+          <div><dt>AI</dt><dd>OpenAI Responses API through plain fetch, the web search tool, hard timeouts, and models set by environment variable.</dd></div>
+          <div><dt>Quality</dt><dd>Automated tests with Node's built-in test runner, a mock mode for free local testing, and keyboard and screen-reader support.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- ============================ ROADMAP ============================ -->
+    <section class="section" id="next" aria-labelledby="roadmap-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Roadmap</p>
+          <h2 class="h2" id="roadmap-title">What's being built next.</h2>
+        </div>
+        <ol class="roadmap" role="list">
+          <li><span class="roadmap__num mono">01</span><div><h3>Retries and strict schemas</h3><p>Automatic retries with backoff, and JSON schemas the model must follow exactly.</p></div></li>
+          <li><span class="roadmap__num mono">02</span><div><h3>A shared result cache</h3><p>Repeat scans of the same brand within a day served from the server, at no cost.</p></div></li>
+          <li><span class="roadmap__num mono">03</span><div><h3>An explainable score</h3><p>A score built from named signals with published weights, so every point can be explained.</p></div></li>
+          <li><span class="roadmap__num mono">04</span><div><h3>Server-side payments</h3><p>Paid features released by the server after payment, never unlocked in the browser.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============================ CTA ============================ -->
+    <section class="cta-band" aria-labelledby="about-cta-title">
+      <div class="container cta-band__inner">
+        <div>
+          <h2 class="h2" id="about-cta-title">See it working.</h2>
+          <p class="cta-band__sub">Run a free scan, or open a finished example report.</p>
+        </div>
+        <div class="cta-band__actions">
+          <a class="btn btn-inverse btn-lg" href="/#scan">Try a free scan <i data-icon="arrowRight"></i></a>
+          <a class="btn btn-outline-inverse btn-lg" href="/reports.html">Example reports</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer site-footer--compact">
+    <div class="container">
+      <div class="site-footer__base">
+        <span>© <span data-year>2026</span> BrandMind – <a href="/about.html">Joshua Lujan</a></span>
+        <span>Reports are stored in your browser only.</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

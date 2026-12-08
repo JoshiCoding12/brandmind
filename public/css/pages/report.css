@@ -231,10 +231,96 @@ a.site-list__item:hover { border-color: var(--line-2); background: var(--surface
 .competitor__form { display: flex; gap: var(--s-2); width: min(420px, 100%); }
 .competitor__form .input { flex: 1; height: 40px; }
 
+/* ---- At a glance ------------------------------------------------------------ */
+.glance { padding: var(--s-5) var(--s-6); }
+.glance__title { margin: 0 0 var(--s-4); font-size: var(--fs-13); font-weight: 500; color: var(--ink-3); }
+.glance__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); margin: 0; padding: 0; list-style: none; }
+.glance__item { display: flex; flex-direction: column; gap: var(--s-2); padding-left: var(--s-4); border-left: 2px solid var(--tone); }
+.glance__item[data-tone="good"] { --tone: var(--excellent); }
+.glance__item[data-tone="risk"] { --tone: var(--fair); }
+.glance__item[data-tone="move"] { --tone: var(--accent); }
+.glance__label { margin: 0; font-size: var(--fs-12); font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--tone); }
+.glance__text { margin: 0; font-size: var(--fs-15); line-height: 1.5; color: var(--ink); }
+.glance__link { margin-top: auto; font-size: var(--fs-13); }
+
+/* ---- How to read this report -------------------------------------------- */
+.guide { padding: 0; }
+.guide__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-5);
+  font-size: var(--fs-15);
+  color: var(--ink-2);
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--r-2);
+}
+.guide__summary::-webkit-details-marker { display: none; }
+.guide__summary > svg:first-child { flex: none; width: 18px; height: 18px; color: var(--accent); }
+.guide__summary strong { color: var(--ink); font-weight: 500; }
+.guide__summary:hover { color: var(--ink); }
+.guide__summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.guide[open] .disclosure__chevron { transform: rotate(180deg); }
+.guide__terms {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.32fr) 1fr;
+  gap: var(--s-3) var(--s-5);
+  margin: 0 var(--s-5);
+  padding: var(--s-5) 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-14);
+}
+.guide__terms dt { font-weight: 500; color: var(--ink); }
+.guide__terms dd { margin: 0; color: var(--ink-2); line-height: 1.55; }
+
+/* ---- What to do next ------------------------------------------------------- */
+.next { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
+.next__step { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); padding: var(--s-5); }
+.next__num { font-size: var(--fs-13); color: var(--ink-3); }
+.next__title { margin: 0; font-size: var(--fs-16); font-weight: 600; }
+.next__desc { margin: 0 0 var(--s-2); font-size: var(--fs-14); color: var(--ink-2); line-height: 1.55; }
+.next__step .btn { margin-top: auto; }
+
+/* ---- Section chips (phones and tablets) ----------------------------------- */
+.report-chips { display: none; }
+
 /* ---- Responsive ---------------------------------------------------------------- */
 @media (max-width: 1024px) {
   .report-layout { grid-template-columns: 1fr; }
   .report-toc { display: none; }
+  .report-chips {
+    display: block;
+    position: sticky;
+    top: var(--header-h);
+    z-index: 40;
+    margin: calc(var(--s-5) * -1) calc(var(--gutter) * -1) var(--s-5);
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .report-chips .report-chips__list {
+    display: flex;
+    gap: var(--s-1);
+    margin: 0;
+    padding: var(--s-2) var(--gutter);
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+  }
+  .report-chips__list::-webkit-scrollbar { display: none; }
+  .report-chips a {
+    display: block;
+    padding: 6px var(--s-3);
+    border-radius: var(--r-1);
+    font-size: var(--fs-13);
+    color: var(--ink-2);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .report-chips a:hover { background: var(--surface-2); color: var(--ink); }
+  .report-chips a.is-active { background: var(--ink); color: var(--ink-inverse); }
+  .summary, .r-section { scroll-margin-top: calc(var(--header-h) + 52px + var(--s-4)); }
+  .glance__list, .next { grid-template-columns: 1fr; gap: var(--s-4); }
 }
 
 @media (max-width: 900px) {
@@ -257,6 +343,9 @@ a.site-list__item:hover { border-color: var(--line-2); background: var(--surface
   .r-section { margin-top: var(--s-7) !important; padding-top: var(--s-5); }
   .quote-card { padding: var(--s-5); }
   .competitor { padding: var(--s-5); }
+  .glance { padding: var(--s-5); }
+  .guide__terms { grid-template-columns: 1fr; gap: var(--s-1) 0; }
+  .guide__terms dd + dt { margin-top: var(--s-3); }
   .unlock { padding: var(--s-5); margin-top: var(--s-4); }
 }
 
