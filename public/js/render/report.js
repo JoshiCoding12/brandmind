@@ -179,14 +179,14 @@ function scoreBreakdown(result) {
     p.reason && h('p', { class: 'breakdown__reason' }, p.reason));
 
   return section({ id: 'score', title: 'How your score is calculated', nav: 'Score breakdown',
-    intro: 'Your score is the sum of five signals with fixed points, so the same answers always give the same score.' },
+    intro: 'Your score is the sum of five signals with fixed points, so the same ratings always give the same score.' },
   h('div', { class: 'breakdown card' },
     h('ol', { class: 'breakdown__list', role: 'list' }, result.parts.map(row)),
     h('p', { class: 'breakdown__total' },
       h('span', null, 'Total'),
       h('span', { class: 'mono' }, h('strong', null, String(result.score)), ' / 100'))),
   h('p', { class: 'section-note' },
-    `AI rated two of these signals from the eight answers: how well it knows you and how consistently it describes you. The other three are counted straight from the scan. Your potential of ${result.potential} assumes you win back ${Math.round(POTENTIAL_SHARE * 100)}% of the missing points on each signal.`));
+    `Four of these are the analysis's ratings of the eight answers, chosen from fixed options. The fifth, websites, is counted from the sources AI cited. Your potential of ${result.potential} assumes you win back ${Math.round(POTENTIAL_SHARE * 100)}% of the missing points on each signal.`));
 }
 
 function introduction(record) {

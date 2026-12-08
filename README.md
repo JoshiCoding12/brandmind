@@ -7,7 +7,7 @@ BrandMind asks AI eight questions about a business, four of them with live web s
 <!-- TODO: replace with the live URL once the site is deployed. -->
 **Live demo:** coming soon · **Run it locally:** one command, no API key needed ([below](#run-it-locally))
 
-Built by **Joshua Lujan**, AI integration and automation developer.
+Built by **Joshua Lujan**, AI integration and automation developer. The short version, with the decisions behind it, is in the **[case study](CASE_STUDY.md)**.
 <!-- TODO: add links, e.g. [LinkedIn](https://…) · [Portfolio](https://…) -->
 
 ![The BrandMind home page, with a live preview of an example report](docs/screenshots/after-home-desktop.png)
@@ -179,15 +179,15 @@ sequenceDiagram
 
 ### An explainable score
 
-The model never picks the number. It rates two labelled signals, and a rubric in one shared file ([`public/js/shared/score.js`](public/js/shared/score.js)) adds them to three facts counted straight from the scan:
+The model never picks the number. The analysis fills in labelled fields that the JSON schema limits to fixed options, and a rubric in one shared file ([`public/js/shared/score.js`](public/js/shared/score.js)) turns them into points. Only the website count is measured directly:
 
 | Signal | Points | Comes from |
 |---|---|---|
-| AI knows who you are | none 0 · thin 8 · basic 16 · detailed 25 | rated by the model |
-| AI recommends you | no 0 · sometimes 12 · yes 25 | the category question |
-| Positive tone | 20 × share of positive statements | sentiment |
-| Websites AI can cite | 0, 1, 2, 3, 4+ distinct sites → 0, 3, 5, 8, 10 | web search citations |
-| Clear, consistent identity | low 4 · medium 12 · high 20, minus 6 if confused with another brand | rated by the model |
+| AI knows who you are | none 0 · thin 8 · basic 16 · detailed 25 | the model's rating, with a written reason |
+| AI recommends you | no 0 · sometimes 12 · yes 25 | the model's rating of the category answers |
+| Positive tone | 20 × share of positive statements | the model's sentiment split (always adds up to 100) |
+| Websites AI can cite | 0, 1, 2, 3, 4+ distinct sites → 0, 3, 5, 8, 10 | counted from web search citations |
+| Clear, consistent identity | low 4 · medium 12 · high 20, minus 6 if confused with another brand | the model's rating, with a written reason |
 
 The realistic potential assumes you win back half the missing points on every signal. The same signals always give the same score. The server and the browser run the same file, and the report shows every line of the calculation.
 

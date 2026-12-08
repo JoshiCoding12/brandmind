@@ -1,11 +1,12 @@
 // The AI visibility score, calculated from named signals with fixed weights.
 //
-// The model never picks the number. It reads the eight answers and reports a
-// few labelled signals (how well AI knows you, how consistently it describes
-// you); the rest come straight from the scan data (whether you're recommended,
-// sentiment, how many websites were cited, confusion). This file turns those
-// into points, so every score can be explained line by line and the same
-// signals always give the same score. Shared by the server (which stores the
+// The model never picks the number. The analysis reads the eight answers and
+// fills in labelled fields that the JSON schema limits to fixed options: how
+// well AI knows you and how consistently it describes you (each with a reason),
+// whether it recommends you, the sentiment split, and any brand it confuses you
+// with. Only the number of cited websites is counted directly, from the search
+// results. This file turns those into points, so every score can be explained
+// line by line and the same signals always give the same score. Shared by the server (which stores the
 // score) and the browser (which shows the breakdown).
 
 import { confusionName, hostname, normalizeSentiment, visibilityStatus } from '../lib/format.js';
